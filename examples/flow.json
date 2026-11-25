@@ -1,0 +1,53 @@
+{
+  "schema_version": "0.1",
+  "synthetic": true,
+  "notice": "All papers, decisions and scores below are fabricated interface fixtures, not research results.",
+  "query": {"query_id": "demo-001", "text": "Research on model compression"},
+  "candidates": [
+    {
+      "paper": {
+        "paper_id": "synthetic:p1",
+        "title": "Synthetic example: compact model storage",
+        "abstract": "This fabricated example discusses reducing model storage with quantization.",
+        "source": "synthetic fixture; not a real publication"
+      },
+      "initial_rank": 1,
+      "retrieval_score": 0.9
+    },
+    {
+      "paper": {
+        "paper_id": "synthetic:p2",
+        "title": "Synthetic example: inference latency",
+        "abstract": "This fabricated example discusses reducing inference latency with pruning.",
+        "source": "synthetic fixture; not a real publication"
+      },
+      "initial_rank": 2,
+      "retrieval_score": 0.8
+    }
+  ],
+  "decision": {
+    "ask": true,
+    "question": "Which objective would you like to focus on?",
+    "options": [
+      {
+        "option_id": "storage",
+        "label": "Reduce model storage",
+        "intent_text": "Model compression for reducing storage requirements",
+        "evidence": [{"paper_id": "synthetic:p1", "field": "abstract", "quote": "reducing model storage with quantization"}]
+      },
+      {
+        "option_id": "latency",
+        "label": "Reduce inference latency",
+        "intent_text": "Model compression for reducing inference latency",
+        "evidence": [{"paper_id": "synthetic:p2", "field": "abstract", "quote": "reducing inference latency with pruning"}]
+      }
+    ],
+    "reason": "Manually authored fixture demonstrating two options; no algorithm was run.",
+    "scores": {}
+  },
+  "choice": {"action": "select", "option_id": "latency"},
+  "ranking": [
+    {"paper_id": "synthetic:p2", "score": 0.95},
+    {"paper_id": "synthetic:p1", "score": 0.4}
+  ]
+}
