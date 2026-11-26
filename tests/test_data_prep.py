@@ -103,6 +103,46 @@ class DataPrepTests(unittest.TestCase):
             self.assertIn("raw/rows_000000.json", summary["sha256"])
             self.assertEqual(len(summary["requests"]), 2)
 
+    def test_download_only_then_offline_replay_and_tamper_detection(self):
+        def fake_fetch(url, path):
+            value, revision = ({"sha": REVISION}, None) if "/api/datasets/" in url else (page(), REVISION)
+            path.write_text(json.dumps(value), encoding="utf-8")
+            return value, revision
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot = root / "snapshot"
+            snapshot.mkdir()
+            with patch.object(SCRIPT, "fetch_json", side_effect=fake_fetch), patch.object(
+                SCRIPT, "normalize_rows", side_effect=AssertionError("Download must not normalize")
+            ):
+                SCRIPT.download_snapshot(snapshot, 2)
+            self.assertFalse((snapshot / "papers.jsonl").exists())
+            output = root / "processed"
+            output.mkdir()
+            with patch.object(SCRIPT, "fetch_json", side_effect=AssertionError("Offline mode must not access network")):
+                summary = SCRIPT.prepare(output, 100, snapshot)
+            self.assertEqual(summary["requested_rows"], 2)
+            self.assertEqual(summary["acquisition_mode"], "offline_snapshot")
+            self.assertEqual(summary["quality"]["unique_papers"], 2)
+            self.assertIn("snapshot_manifest_sha256", summary)
+            (snapshot / "raw/rows_000000.json").write_text("{}", encoding="utf-8")
+            bad = root / "bad"
+            bad.mkdir()
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                SCRIPT.prepare(bad, 2, snapshot)
+            self.assertFalse((bad / "summary.json").exists())
+
+    def test_snapshot_path_cannot_escape_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {"status": "download_complete", "dataset": SCRIPT.DATASET, "requested_rows": 1,
+                        "requests": [{"url": "test", "raw_file": "../outside.json"}], "sha256": {}}
+            (root / "snapshot.json").write_text(json.dumps(manifest), encoding="utf-8")
+            read, _, _ = SCRIPT.snapshot_reader(root)
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                read("test", root / "copy.json")
+
 
 if __name__ == "__main__":
     unittest.main()
