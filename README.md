@@ -4,7 +4,7 @@
 
 目标：根据候选论文及概念关联决定是否进行一次澄清，并依据回答重排论文，验证检索收益与交互成本。
 
-**当前交付包含项目骨架、接口样例、三人计划和 A1 小样本数据准备脚本。检索、构图、提问算法、重排、指标和网页均尚未实现。** A1 本地离线测试已通过，HPC 真数据处理尚待执行，见 [A1 数据准备](docs/A1_DATA_PREPARATION.md)。模拟论文只用于检查接口，不是正式 Demo 或实验结果。
+**当前交付包含项目骨架、接口样例、三人计划和 A1 小样本数据准备脚本。A2 基础检索已实现；构图、提问算法、重排、指标和网页尚未实现。** 2026-11-26 起改为本机 WSL2 开发；A1 已在 Ubuntu 22.04 / Python 3.11.16 上处理100条真实记录并通过8项测试，见 [本地开发说明](docs/LOCAL_DEVELOPMENT.md) 和 [A1 数据准备](docs/A1_DATA_PREPARATION.md)。模拟论文只用于检查接口，不是正式 Demo 或实验结果。
 
 当前计划中的分工：A 牛鹏斌、B 甘亭然、C 李佳慧。各自计划记录负责模块，可在共同确认且不改变接口的前提下调整。
 
@@ -15,15 +15,23 @@
 3. 各自阅读 [A 计划](PLAN_A.md)、[B 计划](PLAN_B.md)、[C 计划](PLAN_C.md)。
 4. 执行下面的骨架检查，再用样例独立开发。
 
+## 基础检索
+
+本地 BM25 已可在指定论文文件上运行，见 [A2 基础检索说明](docs/A2_BASELINE_RETRIEVAL.md)。现已导入64,183篇固定语料并验证全库检索，运行命令见 [全库说明](docs/A2_FULL_CORPUS.md)。尚未完成相关性评测。
+
+## 开发任务与固定候选池
+
+A3 已准备10个待人工审核的开发任务、每任务30篇候选及三人标注模板，见 [A3 说明](docs/A3_QUERY_POOLS.md)。当前29项测试通过；人工已批准全部10条v2任务（其中2条经改写后确认），见 [v2修订说明](docs/A3_REVIEW_V2.md)。参考目标覆盖仍有限，需继续检查候选质量。尚无正式测试集或相关性标签。
+
 ## 从 GitHub 开始
 
-仓库：<https://github.com/bin-zip/IntentGraph>。成员获得仓库访问权限后，在各自的 HPC 主目录中克隆独立副本：
+仓库：<https://github.com/bin-zip/IntentGraph>。成员获得仓库访问权限后，在各自电脑中克隆独立副本。以下在 WSL2 Ubuntu 终端执行，需先准备 Python 3.11 和 Git：
 
 ```bash
-module load python/3.11.7-gcc-12.3.0
 git clone https://github.com/bin-zip/IntentGraph.git
 cd IntentGraph
-python3 scripts/verify_scaffold.py
+python3.11 -m venv .venv
+.venv/bin/python scripts/verify_scaffold.py
 ```
 
 GitHub 身份验证需在各自环境配置，不共享账号、令牌或 SSH 私钥。已有同名工作目录时先确认内容，不直接覆盖。第一次检查只验证骨架，真实算法仍需实现。
@@ -56,7 +64,7 @@ intentgraph-framework/
 │   └── AI_LOG_TEMPLATE.md # 每人独立记录
 ├── src/intentgraph/
 │   ├── contracts.py      # 共享数据类型，A 维护、共同确认
-│   ├── retrieval.py      # A：检索入口，待实现
+│   ├── retrieval.py      # A：本地 BM25 检索入口
 │   ├── evaluation.py     # A：指标与汇总，待实现
 │   ├── clarification.py  # B：图谱与决策入口，待实现
 │   └── reranking.py      # C：重排入口，待实现
@@ -71,7 +79,7 @@ intentgraph-framework/
 
 ## 环境与工程选择
 
-- 当前只确定 Python 3.11，保留既有 HPC module 用法。
+- 当前使用 Python 3.11，当前 WSL2 已验证 3.11.16；每人使用独立虚拟环境。HPC 仅作为后续计算资源备选，历史操作说明保留供参考。
 - 网页建议先采用单个 Python 应用，逻辑分模块；具体框架由 C 做最小访问验证后确定。不要求独立前端工程、数据库或容器部署。
 - 检索器、嵌入模型、依赖版本、GPU 使用量尚未选定。引入依赖时记录实际可运行版本，不能把未验证的版本当作要求。
 - 先做固定语料的真实流程，随后接 Acemap。引用关系融合和复杂收益模型是增强项。

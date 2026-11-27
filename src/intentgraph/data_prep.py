@@ -16,7 +16,8 @@ def normalize_rows(entries, revision):
     citations = {}
     duplicates = 0
     nulls = {"title": 0, "abstract": 0, "citations": 0}
-    for entry in entries:
+    input_rows = 0
+    for input_rows, entry in enumerate(entries, 1):
         if USED_FIELDS.intersection(entry.get("truncated_cells", [])):
             raise ValueError("A required field was truncated by the viewer; stop instead of treating it as complete")
         row = entry["row"]
@@ -62,7 +63,7 @@ def normalize_rows(entries, revision):
         ref in all_ids for item in citations.values() for ref in item["cited_paper_ids"]
     )
     quality = {
-        "input_rows": len(entries),
+        "input_rows": input_rows,
         "unique_papers": len(papers),
         "identical_duplicate_rows_removed": duplicates,
         "null_fields_in_input": nulls,

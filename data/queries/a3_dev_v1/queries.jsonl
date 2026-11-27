@@ -1,0 +1,10 @@
+{"query_id": "ig-dev-0001", "text": "Are there any research papers on methods to compress large-scale language models using task-agnostic knowledge distillation techniques?"}
+{"query_id": "ig-dev-0002", "text": "language model compression"}
+{"query_id": "ig-dev-0003", "text": "Are there any studies that explore post-hoc techniques for hallucination detection at both the token- and sentence-level in neural sequence generation tasks?"}
+{"query_id": "ig-dev-0004", "text": "hallucination detection in text generation"}
+{"query_id": "ig-dev-0005", "text": "Can you direct me to research that explores methods for transforming multi-hop questions into single-hop sub-questions to leverage existing single-hop answer models?"}
+{"query_id": "ig-dev-0006", "text": "question answering"}
+{"query_id": "ig-dev-0007", "text": "Can you point me to a paper that discussed transformer-based sentence embeddings?"}
+{"query_id": "ig-dev-0008", "text": "sentence embeddings"}
+{"query_id": "ig-dev-0009", "text": "Can you recommend some literature that focuses on dependency-based models for relation extraction, especially those that utilize dependency parsing to capture non-local syntactic relations?"}
+{"query_id": "ig-dev-0010", "text": "relation extraction"}

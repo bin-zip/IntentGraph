@@ -1,0 +1,2 @@
+# Full corpus preparation only; basic retrieval uses the standard library.
+pyarrow==26.0.1

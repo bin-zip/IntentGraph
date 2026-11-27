@@ -55,9 +55,11 @@ rerank(query: Query, candidates: list[Candidate], option: Option | None) -> list
 
 首版 `limit=30` 是骨架默认值，真实预算由开发集与标注成本确定，冻结后各方法一致。若结果不足不能伪造补齐。
 
-数据索引、图、模型和阈值以明确的初始化/配置方式接入，实际选择后由负责人补充；不能在函数内部悄悄下载模型或读取评测标签。当前函数均为显式待实现占位，调用会抛出 `NotImplementedError`。
+数据索引、图、模型和阈值以明确的初始化/配置方式接入，实际选择后由负责人补充；不能在函数内部悄悄下载模型或读取评测标签。A2 检索已实现：先调用 `configure_retrieval(papers_path)` 显式加载规范化论文，再调用原有 `retrieve(query, limit)`。返回格式不变；未初始化时报错。BM25 分数、稳定排序与使用范围见 [A2 基础检索](A2_BASELINE_RETRIEVAL.md)。B/C 的 decide、rerank 目前仍为待实现占位。
 
 `option=None` 仅用于原查询重排基线。跳过、全貌和不提问分支在应用层直接保留初始排序。无效 option_id 应报错或提示重选，不能自动选择第一项。
+
+A3 开发固定池已提供：`load_frozen_pool(directory)` 返回查询与候选，并检查候选文件哈希。所有方法使用同一池版本，不在澄清或重排时重新召回；详见 [A3 开发说明](A3_QUERY_POOLS.md)。这批任务尚待人工审核，不是正式测试集。
 
 ## 3. 运行记录
 
