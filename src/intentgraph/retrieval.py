@@ -17,12 +17,26 @@ CONFIG = {
 }
 
 
+PROFILES = ("bm25-v1", "bm25-v2")
+
 def tokenize(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
 class BM25Retriever:
-    def __init__(self, papers: list[Paper]):
+    def __init__(self, papers: list[Paper], profile: str = "bm25-v1"):
+        if profile not in PROFILES:
+            raise ValueError(f"Unknown retrieval profile: {profile}")
+        self.config = dict(CONFIG, fields=list(CONFIG["fields"]))
+        self._tokens = tokenize
+        self._query_tokens = tokenize
+        if profile == "bm25-v2":
+            from .text_processing import EnglishAnalyzer
+
+            analyzer = EnglishAnalyzer()
+            self._tokens = analyzer.tokens
+            self._query_tokens = analyzer.query_tokens
+            self.config.update(analyzer.metadata, version=profile)
         self.papers = []
         self.lengths = []
         self.postings = defaultdict(list)
@@ -35,7 +49,7 @@ class BM25Retriever:
             if not paper["paper_id"].strip() or paper["paper_id"] in ids:
                 raise ValueError("Paper IDs must be nonempty and unique")
             ids.add(paper["paper_id"])
-            counts = Counter(tokenize(paper["title"] + " " + paper["abstract"]))
+            counts = Counter(self._tokens(paper["title"] + " " + paper["abstract"]))
             index = len(self.papers)
             self.papers.append(dict(paper))
             self.lengths.append(sum(counts.values()))
@@ -52,8 +66,8 @@ class BM25Retriever:
             raise ValueError("limit must be a positive integer")
         scores = defaultdict(float)
         n = len(self.papers)
-        k1, b = CONFIG["k1"], CONFIG["b"]
-        for term in sorted(set(tokenize(query["text"]))):
+        k1, b = self.config["k1"], self.config["b"]
+        for term in sorted(set(self._query_tokens(query["text"]))):
             posting = self.postings.get(term, [])
             if not posting:
                 continue
@@ -71,13 +85,13 @@ class BM25Retriever:
 _default_retriever = None
 
 
-def configure_retrieval(papers_path: str | Path) -> BM25Retriever:
+def configure_retrieval(papers_path: str | Path, profile: str = "bm25-v1") -> BM25Retriever:
     """显式读取指定语料并建索引；加载失败时清空默认索引，避免误用旧语料。"""
     global _default_retriever
     _default_retriever = None
     raw = Path(papers_path).read_bytes()
     papers = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
-    index = BM25Retriever(papers)
+    index = BM25Retriever(papers, profile=profile)
     index.corpus_sha256 = hashlib.sha256(raw).hexdigest()
     _default_retriever = index
     return index

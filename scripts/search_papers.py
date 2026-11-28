@@ -10,7 +10,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from intentgraph.retrieval import CONFIG, configure_retrieval, retrieve
+from intentgraph.retrieval import PROFILES, configure_retrieval, retrieve
 
 
 def main():
@@ -19,10 +19,11 @@ def main():
     parser.add_argument("--papers", type=Path, required=True, help="Explicit papers.jsonl path")
     parser.add_argument("--query-id", default="manual")
     parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--profile", choices=PROFILES, default="bm25-v1")
     args = parser.parse_args()
     query = {"query_id": args.query_id, "text": args.query}
     start = time.perf_counter()
-    index = configure_retrieval(args.papers)
+    index = configure_retrieval(args.papers, profile=args.profile)
     indexed = time.perf_counter()
     candidates = retrieve(query, args.limit)
     finished = time.perf_counter()
@@ -33,11 +34,11 @@ def main():
     with candidate_file.open("w", encoding="utf-8", newline="\n") as stream:
         for candidate in candidates:
             stream.write(json.dumps(candidate, ensure_ascii=False, allow_nan=False) + "\n")
-    code_files = ["src/intentgraph/retrieval.py", "src/intentgraph/contracts.py", "scripts/search_papers.py"]
+    code_files = ["src/intentgraph/retrieval.py", "src/intentgraph/text_processing.py", "src/intentgraph/contracts.py", "scripts/search_papers.py"]
     record = {
         "schema_version": "0.1", "stage": "retrieval_only", "run_id": stamp,
         "status": "success" if candidates else "empty", "method": "bm25",
-        "query": query, "limit": args.limit, "config": CONFIG,
+        "query": query, "limit": args.limit, "config": index.config,
         "corpus_path": str(args.papers.resolve()), "corpus_size": len(index.papers),
         "corpus_sha256": index.corpus_sha256,
         "code_sha256": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in code_files},

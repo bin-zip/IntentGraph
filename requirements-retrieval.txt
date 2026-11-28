@@ -1,0 +1,2 @@
+# Optional bm25-v2 text processing; bm25-v1 remains standard-library only.
+snowballstemmer==3.0.1

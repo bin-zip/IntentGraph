@@ -23,9 +23,9 @@ cd /home/binshen/projects/IntentGraph
 code .
 ```
 
-VS Code 应通过 WSL 扩展连接 Ubuntu，Python 解释器选择 `/home/binshen/projects/IntentGraph/.venv/bin/python`。基础检索仅依赖 Python 标准库；全库准备另需 requirements-data.txt 中的 PyArrow 26.0.1，当前环境已安装。无需 GPU。不要使用 Windows 的旧虚拟环境。
+VS Code 应通过 WSL 扩展连接 Ubuntu，Python 解释器选择 `/home/binshen/projects/IntentGraph/.venv/bin/python`。默认 bm25-v1 仅依赖 Python 标准库；可选 bm25-v2 需要 requirements-retrieval.txt 中的 snowballstemmer 3.0.1；全库准备另需 requirements-data.txt 中的 PyArrow 26.0.1，当前环境已安装。无需 GPU。不要使用 Windows 的旧虚拟环境。
 
-当前已扩充至完整64,183篇语料，日常搜索使用 [全库说明](A2_FULL_CORPUS.md) 的路径；下文样本命令保留用于小规模检查。其他成员运行完整测试前需安装 requirements-data.txt。
+当前已扩充至完整64,183篇语料，日常搜索使用 [全库说明](A2_FULL_CORPUS.md) 的路径；下文样本命令保留用于小规模检查。其他成员运行完整测试前需安装 requirements-data.txt 和 requirements-retrieval.txt（可用 `uv pip install --python .venv/bin/python -r requirements-data.txt -r requirements-retrieval.txt`）。当前51项测试通过；新检索选项见 [检索改进实验](A2_RETRIEVAL_V2.md)。
 
 ## 验证与运行
 
