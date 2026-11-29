@@ -1,0 +1,665 @@
+{
+  "dataset_version": "arxiv-development-fdd52305f427",
+  "source": "arXiv Atom metadata",
+  "source_digests": {
+    "compression": "4cab3d5ae8ece15cae2364e83ad41497a6c307763ae7ba697c7936cdccd2a8b9",
+    "federated": "388e0bdc8c7e435b06448bf867b695e433b88bef3afb78c516068aba81ec1acd",
+    "retrieval": "0aa6b3ba2682aea63605d9d309a004ac00f8530f50c4d452880e2e63661641f2"
+  },
+  "case_set_sha256": "ca069a02360b60090eebf3b42516a08e2a62891db4e87b19c1dc27f843c73ac5",
+  "evidence_class": "exploratory development; analyst grades, scripted choices, lexical reranking proxy",
+  "threshold": 0.13,
+  "threshold_sweep": [
+    {
+      "threshold": 0.0,
+      "ask_count": 2,
+      "ask_rate": 0.2,
+      "mean_delta": 0.18933890292910957,
+      "regression_rate": 0,
+      "utility": 0.18533890292910957
+    },
+    {
+      "threshold": 0.18776552833389165,
+      "ask_count": 2,
+      "ask_rate": 0.2,
+      "mean_delta": 0.18933890292910957,
+      "regression_rate": 0,
+      "utility": 0.18533890292910957
+    },
+    {
+      "threshold": 0.18776552833389168,
+      "ask_count": 1,
+      "ask_rate": 0.1,
+      "mean_delta": 0.07822779181799847,
+      "regression_rate": 0,
+      "utility": 0.07622779181799846
+    },
+    {
+      "threshold": 0.7070993552797187,
+      "ask_count": 1,
+      "ask_rate": 0.1,
+      "mean_delta": 0.07822779181799847,
+      "regression_rate": 0,
+      "utility": 0.07622779181799846
+    },
+    {
+      "threshold": 0.7070993552797188,
+      "ask_count": 0,
+      "ask_rate": 0,
+      "mean_delta": 0.0,
+      "regression_rate": 0,
+      "utility": 0.0
+    },
+    {
+      "threshold": 1.0,
+      "ask_count": 0,
+      "ask_rate": 0,
+      "mean_delta": 0.0,
+      "regression_rate": 0,
+      "utility": 0.0
+    }
+  ],
+  "comparisons": {
+    "lexical": {
+      "always_ask": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8362210313802314,
+        "paired_mean_delta_vs_no_ask": 0.18933890292910957,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 98.648
+      },
+      "no_ask": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 0,
+        "ask_rate_on_successful": 0,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.6468821284511218,
+        "paired_mean_delta_vs_no_ask": 0.0,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 0
+      },
+      "no_ask_rerank": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 0,
+        "ask_rate_on_successful": 0,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.6464693177549777,
+        "paired_mean_delta_vs_no_ask": -0.00041281069614406015,
+        "paired_regression_rate": 0.1111111111111111,
+        "mean_decision_ms": 0
+      },
+      "selective": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8362210313802314,
+        "paired_mean_delta_vs_no_ask": 0.18933890292910957,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 98.659
+      },
+      "semantic_always_ask": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.7251099202691202,
+        "paired_mean_delta_vs_no_ask": 0.07822779181799847,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 94.983
+      },
+      "semantic_only": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.7251099202691202,
+        "paired_mean_delta_vs_no_ask": 0.07822779181799847,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 94.993
+      }
+    },
+    "minilm_plus_lexical": {
+      "always_ask": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8362210313802314,
+        "paired_mean_delta_vs_no_ask": 0.18933890292910957,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 113.086
+      },
+      "no_ask": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 0,
+        "ask_rate_on_successful": 0,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.6468821284511218,
+        "paired_mean_delta_vs_no_ask": 0.0,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 0
+      },
+      "no_ask_rerank": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 0,
+        "ask_rate_on_successful": 0,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.6464693177549777,
+        "paired_mean_delta_vs_no_ask": -0.00041281069614406015,
+        "paired_regression_rate": 0.1111111111111111,
+        "mean_decision_ms": 0
+      },
+      "selective": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8362210313802314,
+        "paired_mean_delta_vs_no_ask": 0.18933890292910957,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 113.097
+      },
+      "semantic_always_ask": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.7251099202691202,
+        "paired_mean_delta_vs_no_ask": 0.07822779181799847,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 108.887
+      },
+      "semantic_only": {
+        "total": 10,
+        "successful": 10,
+        "paired_scored": 9,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.2,
+        "clear_successful": 6,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.7251099202691202,
+        "paired_mean_delta_vs_no_ask": 0.07822779181799847,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 108.896
+      }
+    },
+    "llm_five_case_subset": {
+      "always_ask": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.4,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8286785802557642,
+        "paired_mean_delta_vs_no_ask": 0.34081002527239723,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 114.202
+      },
+      "graph_llm": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.4,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8286785802557642,
+        "paired_mean_delta_vs_no_ask": 0.34081002527239723,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 1768.3899999999999
+      },
+      "llm_direct": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 4,
+        "ask_rate_on_successful": 0.8,
+        "clear_successful": 2,
+        "clear_ask_rate": 0.5,
+        "paired_ndcg_at_10": 0.5700645708120484,
+        "paired_mean_delta_vs_no_ask": 0.08219601582868145,
+        "paired_regression_rate": 0.2,
+        "mean_decision_ms": 7248.582
+      },
+      "no_ask": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 0,
+        "ask_rate_on_successful": 0,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.48786855498336695,
+        "paired_mean_delta_vs_no_ask": 0.0,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 0
+      },
+      "no_ask_rerank": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 0,
+        "ask_rate_on_successful": 0,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.48712549573030767,
+        "paired_mean_delta_vs_no_ask": -0.0007430592530593083,
+        "paired_regression_rate": 0.2,
+        "mean_decision_ms": 0
+      },
+      "selective": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.4,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.8286785802557642,
+        "paired_mean_delta_vs_no_ask": 0.34081002527239723,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 114.216
+      },
+      "semantic_always_ask": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.4,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.6286785802557642,
+        "paired_mean_delta_vs_no_ask": 0.14081002527239722,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 108.278
+      },
+      "semantic_only": {
+        "total": 5,
+        "successful": 5,
+        "paired_scored": 5,
+        "failed": 0,
+        "missing": 0,
+        "ask_count": 2,
+        "ask_rate_on_successful": 0.4,
+        "clear_successful": 2,
+        "clear_ask_rate": 0,
+        "paired_ndcg_at_10": 0.6286785802557642,
+        "paired_mean_delta_vs_no_ask": 0.14081002527239722,
+        "paired_regression_rate": 0,
+        "mean_decision_ms": 108.29
+      }
+    }
+  },
+  "llm_usage_on_five_case_subset": {
+    "measured_successful_calls": 7,
+    "input_tokens": 52800,
+    "output_tokens": 1352,
+    "median_model_latency_ms": 7234
+  },
+  "examples": [
+    {
+      "query": {
+        "query_id": "compression-1",
+        "text": "neural network compression"
+      },
+      "candidate_count": 30,
+      "decision": {
+        "ask": true,
+        "question": "Which approach would you like to focus on?",
+        "options": [
+          {
+            "option_id": "direction-1",
+            "label": "Pruning",
+            "intent_text": "neural network compression — focus on Pruning",
+            "evidence": [
+              {
+                "paper_id": "arxiv:2011.05985v3",
+                "field": "title",
+                "quote": "Dirichlet Pruning for Neural Network Compression"
+              }
+            ]
+          },
+          {
+            "option_id": "direction-2",
+            "label": "Quantization",
+            "intent_text": "neural network compression — focus on Quantization",
+            "evidence": [
+              {
+                "paper_id": "arxiv:1907.00593v1",
+                "field": "title",
+                "quote": "Weight Normalization based Quantization for Deep Neural Network Compression"
+              }
+            ]
+          }
+        ],
+        "reason": "Found 2 literature-supported directions for method. Ask score 0.707, threshold 0.130.",
+        "scores": {
+          "ask_score": 0.7070993552797187,
+          "uncertainty": 0.9995801929443181,
+          "support": 0.9636330524544303,
+          "estimated_top10_movement": 0.7572779819845993,
+          "estimated_top10_separation": 0.7116179486056782
+        }
+      },
+      "evidence_sources": {
+        "arxiv:2011.05985v3": "https://arxiv.org/abs/2011.05985v3",
+        "arxiv:1907.00593v1": "https://arxiv.org/abs/1907.00593v1"
+      },
+      "development_replay": {
+        "initial_top10": [
+          "arxiv:1805.07258v1",
+          "arxiv:2506.21146v1",
+          "arxiv:1807.09810v1",
+          "arxiv:2011.04868v2",
+          "arxiv:2407.15875v1",
+          "arxiv:1907.00593v1",
+          "arxiv:1702.04008v2",
+          "arxiv:2207.11048v1",
+          "arxiv:2002.08679v4",
+          "arxiv:1802.02271v2"
+        ],
+        "choice": {
+          "action": "select",
+          "option_id": "direction-1"
+        },
+        "final_top10": [
+          "arxiv:2407.15875v1",
+          "arxiv:2001.04850v1",
+          "arxiv:1712.01721v2",
+          "arxiv:2011.05985v3",
+          "arxiv:1702.04008v2",
+          "arxiv:2606.01402v1",
+          "arxiv:2401.08014v1",
+          "arxiv:1910.11144v1",
+          "arxiv:2405.07748v1",
+          "arxiv:1711.04686v1"
+        ],
+        "initial_ndcg_at_10": 0.22066221176948583,
+        "final_ndcg_at_10": 0.924712338131472,
+        "option_ndcg_at_10": {
+          "direction-1": 0.924712338131472,
+          "direction-2": 0.21568825684315635
+        }
+      }
+    },
+    {
+      "query": {
+        "query_id": "compression-2",
+        "text": "neural network compression with pruning"
+      },
+      "candidate_count": 30,
+      "decision": {
+        "ask": false,
+        "question": "",
+        "options": [],
+        "reason": "The query specifies a focus and the pool supports no other clear distinction.",
+        "scores": {}
+      },
+      "evidence_sources": {},
+      "development_replay": {
+        "initial_top10": [
+          "arxiv:2407.15875v1",
+          "arxiv:1712.01721v2",
+          "arxiv:2001.04850v1",
+          "arxiv:2011.05985v3",
+          "arxiv:2205.05676v1",
+          "arxiv:1702.04008v2",
+          "arxiv:2606.01402v1",
+          "arxiv:2401.08014v1",
+          "arxiv:1910.11144v1",
+          "arxiv:2405.07748v1"
+        ],
+        "choice": null,
+        "final_top10": [
+          "arxiv:2407.15875v1",
+          "arxiv:1712.01721v2",
+          "arxiv:2001.04850v1",
+          "arxiv:2011.05985v3",
+          "arxiv:2205.05676v1",
+          "arxiv:1702.04008v2",
+          "arxiv:2606.01402v1",
+          "arxiv:2401.08014v1",
+          "arxiv:1910.11144v1",
+          "arxiv:2405.07748v1"
+        ],
+        "initial_ndcg_at_10": 0.936887868774536,
+        "final_ndcg_at_10": 0.936887868774536,
+        "option_ndcg_at_10": {}
+      }
+    },
+    {
+      "query": {
+        "query_id": "federated-1",
+        "text": "federated learning"
+      },
+      "candidate_count": 30,
+      "decision": {
+        "ask": false,
+        "question": "",
+        "options": [],
+        "reason": "No two contrastive directions with sufficient paper evidence.",
+        "scores": {}
+      },
+      "evidence_sources": {},
+      "development_replay": {
+        "initial_top10": [
+          "arxiv:2102.11274v1",
+          "arxiv:2203.07105v2",
+          "arxiv:1902.00146v1",
+          "arxiv:2210.06614v1",
+          "arxiv:2003.06612v5",
+          "arxiv:2205.10951v1",
+          "arxiv:2004.07427v3",
+          "arxiv:2002.09574v2",
+          "arxiv:2309.11378v1",
+          "arxiv:1807.00459v3"
+        ],
+        "choice": null,
+        "final_top10": [
+          "arxiv:2102.11274v1",
+          "arxiv:2203.07105v2",
+          "arxiv:1902.00146v1",
+          "arxiv:2210.06614v1",
+          "arxiv:2003.06612v5",
+          "arxiv:2205.10951v1",
+          "arxiv:2004.07427v3",
+          "arxiv:2002.09574v2",
+          "arxiv:2309.11378v1",
+          "arxiv:1807.00459v3"
+        ],
+        "initial_ndcg_at_10": 0.28179269437281296,
+        "final_ndcg_at_10": 0.28179269437281296,
+        "option_ndcg_at_10": {}
+      }
+    },
+    {
+      "query": {
+        "query_id": "retrieval-1",
+        "text": "retrieval augmented generation"
+      },
+      "candidate_count": 30,
+      "decision": {
+        "ask": true,
+        "question": "Which application would you like to focus on?",
+        "options": [
+          {
+            "option_id": "direction-1",
+            "label": "Engineering Design",
+            "intent_text": "retrieval augmented generation — focus on Engineering Design",
+            "evidence": [
+              {
+                "paper_id": "arxiv:2307.06985v10",
+                "field": "title",
+                "quote": "Retrieval Augmented Generation using Engineering Design Knowledge"
+              }
+            ]
+          },
+          {
+            "option_id": "direction-2",
+            "label": "Chemistry",
+            "intent_text": "retrieval augmented generation — focus on Chemistry",
+            "evidence": [
+              {
+                "paper_id": "arxiv:2505.07671v2",
+                "field": "title",
+                "quote": "Benchmarking Retrieval-Augmented Generation for Chemistry"
+              }
+            ]
+          }
+        ],
+        "reason": "Found 2 literature-supported directions for application. Ask score 0.188, threshold 0.130.",
+        "scores": {
+          "ask_score": 0.18776552833389165,
+          "uncertainty": 0.9996078201377316,
+          "support": 0.2428364247069323,
+          "estimated_top10_movement": 0.6901630955294238,
+          "estimated_top10_separation": 0.8669479898642709
+        }
+      },
+      "evidence_sources": {
+        "arxiv:2307.06985v10": "https://arxiv.org/abs/2307.06985v10",
+        "arxiv:2505.07671v2": "https://arxiv.org/abs/2505.07671v2"
+      },
+      "development_replay": {
+        "initial_top10": [
+          "arxiv:2405.13002v1",
+          "arxiv:2503.10150v3",
+          "arxiv:2407.03955v1",
+          "arxiv:2504.08748v1",
+          "arxiv:2605.17989v1",
+          "arxiv:2502.06864v1",
+          "arxiv:2401.15884v3",
+          "arxiv:2410.11321v1",
+          "arxiv:2403.15450v1",
+          "arxiv:2305.06983v2"
+        ],
+        "choice": {
+          "action": "select",
+          "option_id": "direction-2"
+        },
+        "final_top10": [
+          "arxiv:2505.07671v2",
+          "arxiv:2407.03955v1",
+          "arxiv:2502.06864v1",
+          "arxiv:2401.15884v3",
+          "arxiv:2405.13002v1",
+          "arxiv:2412.12300v3",
+          "arxiv:2503.10150v3",
+          "arxiv:2504.08748v1",
+          "arxiv:2605.17989v1",
+          "arxiv:2501.05874v3"
+        ],
+        "initial_ndcg_at_10": 0.0,
+        "final_ndcg_at_10": 1.0,
+        "option_ndcg_at_10": {
+          "direction-1": 0.0,
+          "direction-2": 1.0
+        }
+      }
+    },
+    {
+      "query": {
+        "query_id": "compression-thin-pool",
+        "text": "neural network compression"
+      },
+      "candidate_count": 1,
+      "decision": {
+        "ask": false,
+        "question": "",
+        "options": [],
+        "reason": "Fewer than two candidate papers.",
+        "scores": {}
+      },
+      "evidence_sources": {},
+      "development_replay": {
+        "initial_top10": [
+          "arxiv:1805.07258v1"
+        ],
+        "choice": null,
+        "final_top10": [
+          "arxiv:1805.07258v1"
+        ],
+        "initial_ndcg_at_10": null,
+        "final_ndcg_at_10": null,
+        "option_ndcg_at_10": {}
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 目标：根据候选论文及概念关联决定是否进行一次澄清，并依据回答重排论文，验证检索收益与交互成本。
 
-**当前交付包含项目骨架、接口样例、三人计划和 A1 小样本数据准备脚本。A2 基础检索已实现；A4核心评测工具已实现；构图、提问算法、重排和网页尚未实现。** 2026-11-26 起改为本机 WSL2 开发；A1 已在 Ubuntu 22.04 / Python 3.11.16 上处理100条真实记录并通过8项测试，见 [本地开发说明](docs/LOCAL_DEVELOPMENT.md) 和 [A1 数据准备](docs/A1_DATA_PREPARATION.md)。模拟论文只用于检查接口，不是正式 Demo 或实验结果。
+**本地集成版本已接入 A 的基础检索、核心评测工具，以及 B 的有依据澄清算法。C 的统一重排与网页正在开发，正式联合评测尚未完成。** A 的数据准备见 [本地开发说明](docs/LOCAL_DEVELOPMENT.md)，B 的算法与开发实验见 [B 方法说明](docs/B_METHOD.md)。模拟论文只用于检查接口，不是正式实验结果。
 
 当前计划中的分工：A 牛鹏斌、B 甘亭然、C 李佳慧。各自计划记录负责模块，可在共同确认且不改变接口的前提下调整。
 
@@ -70,7 +70,7 @@ intentgraph-framework/
 │   ├── contracts.py      # 共享数据类型，A 维护、共同确认
 │   ├── retrieval.py      # A：本地 BM25 检索入口
 │   ├── evaluation.py     # A：固定池nDCG与成对汇总，已实现
-│   ├── clarification.py  # B：图谱与决策入口，待实现
+│   ├── clarification.py  # B：图谱与澄清决策入口
 │   └── reranking.py      # C：重排入口，待实现
 ├── app/README.md          # C：页面与应用流程，待实现
 ├── examples/flow.json     # 人工编写的模拟接口样例

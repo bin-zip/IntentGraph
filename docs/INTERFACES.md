@@ -55,7 +55,7 @@ rerank(query: Query, candidates: list[Candidate], option: Option | None) -> list
 
 首版 `limit=30` 是骨架默认值，真实预算由开发集与标注成本确定，冻结后各方法一致。若结果不足不能伪造补齐。
 
-数据索引、图、模型和阈值以明确的初始化/配置方式接入，实际选择后由负责人补充；不能在函数内部悄悄下载模型或读取评测标签。A2 检索已实现：先调用 `configure_retrieval(papers_path)` 显式加载规范化论文，再调用原有 `retrieve(query, limit)`。返回格式不变；未初始化时报错。BM25 分数、稳定排序与使用范围见 [A2 基础检索](A2_BASELINE_RETRIEVAL.md)。B/C 的 decide、rerank 目前仍为待实现占位。
+数据索引、图、模型和阈值以明确的初始化/配置方式接入，不能在函数内部悄悄下载模型或读取评测标签。A2 检索已实现：先调用 `configure_retrieval(papers_path)` 显式加载规范化论文，再调用 `retrieve(query, limit)`。返回格式不变；未初始化时报错，见 [A2 基础检索](A2_BASELINE_RETRIEVAL.md)。B 的 `decide` 已实现，见 [B 方法说明](B_METHOD.md)。C 的 `rerank` 待实现。
 
 `option=None` 仅用于原查询重排基线。跳过、全貌和不提问分支在应用层直接保留初始排序。无效 option_id 应报错或提示重选，不能自动选择第一项。
 
