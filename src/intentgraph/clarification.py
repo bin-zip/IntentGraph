@@ -1,9 +1,273 @@
-"""B 负责：局部图、意图发现与提问决策，待实现。"""
+"""Evidence-backed facets and one-turn clarification policies."""
 
-from .contracts import Candidate, Decision, Query
+from dataclasses import dataclass
+from itertools import combinations
+from math import isfinite, log, log2, sqrt
+import re
+from typing import Mapping, Sequence
+
+from .concepts import Concept, contains, cosine, extract_concepts, neighbor_matrix
+from .concepts import text_vectors, tokens, vector, weighted
+from .contracts import Candidate, Decision, Option, Query
+
+QUESTIONS = {
+    "method": "Which approach would you like to focus on?",
+    "partition": "How is the data distributed across the participants?",
+    "goal": "Which research goal matters most for your search?",
+    "task": "Which task are you trying to solve?",
+    "application": "Which application would you like to focus on?",
+}
+POLICIES = {"selective", "always_ask", "semantic_only", "semantic_always_ask"}
 
 
-def decide(
-    query: Query, candidates: list[Candidate], policy: str = "selective"
-) -> Decision:
-    raise NotImplementedError("B：请实现有文献依据的澄清决策，当前无算法实现。")
+@dataclass
+class Facet:
+    concept: Concept
+    direct: list[float]
+    affinity: list[float]
+    quality: float
+    ranking: list[int]
+
+
+@dataclass
+class Clarification:
+    """Proposal before policy gating; useful for matched ablations and evaluation."""
+
+    question: str
+    options: list[Option]
+    scores: dict[str, float]
+    reason: str
+
+
+def validate_candidates(candidates: list[Candidate]) -> None:
+    paper_ids = set()
+    for rank, row in enumerate(candidates, 1):
+        paper_id = row["paper"]["paper_id"]
+        if not paper_id or paper_id in paper_ids:
+            raise ValueError("candidate IDs must be non-empty and unique")
+        if row["initial_rank"] != rank or not isfinite(row["retrieval_score"]):
+            raise ValueError("candidate ranks must be consecutive and retrieval scores finite")
+        paper_ids.add(paper_id)
+
+
+def normalized_embeddings(
+    candidates: list[Candidate], embeddings: Mapping[str, Sequence[float]] | None,
+) -> list[list[float]] | None:
+    if embeddings is None:
+        return None
+    rows = [embeddings[row["paper"]["paper_id"]] for row in candidates]
+    dimension = len(rows[0])
+    result = []
+    for row in rows:
+        norm = sqrt(sum(value * value for value in row))
+        if dimension != len(row) or not norm or not isfinite(norm):
+            raise ValueError("embedding rows must have equal dimensions and finite nonzero norms")
+        result.append([value / norm for value in row])
+    return result
+
+
+def top_distance(left: list[int], right: list[int]) -> float:
+    """Normalized distance between discounted exposures in two top tens."""
+    discount = [1 / log2(rank + 2) for rank in range(min(10, len(left)))]
+    a = dict(zip(left, discount))
+    b = dict(zip(right, discount))
+    return sum(abs(a.get(i, 0) - b.get(i, 0)) for i in a.keys() | b.keys()) / (2 * sum(discount))
+
+
+def distinct(left: Facet, right: Facet) -> bool:
+    a, b = left.concept.key, right.concept.key
+    if contains(a, b) or contains(b, a):
+        return False
+    shared = sum(min(x, y) for x, y in zip(left.direct, right.direct))
+    union = sum(max(x, y) for x, y in zip(left.direct, right.direct))
+    return shared / union <= 0.6 and top_distance(left.ranking, right.ranking) >= 0.10
+
+
+def representative_indices(facets: tuple[Facet, ...], scope: set[int] | None) -> tuple[int, ...] | None:
+    preferences = []
+    for facet in facets:
+        alternatives = [other for other in facets if other is not facet]
+        eligible = [
+            index for index in facet.concept.mentions
+            if (scope is None or (index in scope and facet.direct[index] == 1.0))
+            and facet.direct[index] > max(other.direct[index] for other in alternatives) + 1e-9
+        ]
+        if not eligible:
+            return None
+        best = max(eligible, key=lambda i: (facet.direct[i], facet.affinity[i], -i))
+        preferences.append(best)
+    return tuple(preferences)
+
+
+def make_facet(
+    concept: Concept, neighbors: list[list[float]], relevance: list[float],
+    document_weights: list[float],
+) -> Facet:
+    direct = [0.0] * len(relevance)
+    for index, mention in concept.mentions.items():
+        direct[index] = mention.weight
+    # One-hop propagation gives papers with related text or neighboring
+    # concepts some affinity without making them evidence for the facet.
+    affinity = []
+    for i, row in enumerate(neighbors):
+        linked = max((row[j] * direct[j] for j in concept.mentions), default=0.0)
+        affinity.append(direct[i] + 0.45 * linked)
+    ranking = sorted(range(len(direct)), key=lambda i: (-affinity[i] - 0.30 * relevance[i], i))
+    coverage = min(1.0, sum(w * signal for w, signal in zip(document_weights, direct)) / 0.20)
+    title_support = min(1.0, sum(value == 1.0 for value in direct) / 2)
+    quality = 0.65 * coverage + 0.35 * title_support
+    return Facet(concept, direct, affinity, quality, ranking)
+
+
+def score_question(facets: tuple[Facet, ...], document_weights: list[float]) -> dict[str, float]:
+    weights = [sum(w * score for w, score in zip(document_weights, facet.affinity)) for facet in facets]
+    probabilities = [value / sum(weights) for value in weights]
+    uncertainty = -sum(p * log(p) for p in probabilities) / log(len(facets))
+    initial = list(range(len(document_weights)))
+    movement = sum(p * top_distance(initial, facet.ranking) for p, facet in zip(probabilities, facets))
+    pairs = list(combinations(facets, 2))
+    separation = sum(top_distance(a.ranking, b.ranking) for a, b in pairs) / len(pairs)
+    support = min(facet.quality for facet in facets)
+    ask_score = uncertainty * support * sqrt(movement * separation)
+    return {
+        "ask_score": ask_score, "uncertainty": uncertainty, "support": support,
+        "estimated_top10_movement": movement, "estimated_top10_separation": separation,
+    }
+
+
+def analyze(
+    query: Query, candidates: list[Candidate], *, use_graph: bool = True,
+    embeddings: Mapping[str, Sequence[float]] | None = None,
+) -> Clarification:
+    validate_candidates(candidates)
+    if not query["text"].strip():
+        raise ValueError("query text must be non-empty")
+    if len(candidates) < 2:
+        return Clarification("", [], {}, "Fewer than two candidate papers.")
+
+    if set(tokens(query["text"])) & {"overview", "survey", "landscape", "overviewing"}:
+        return Clarification("", [], {}, "The query explicitly requests an overview.")
+
+    concepts, graph = extract_concepts(candidates)
+    text, idf = text_vectors(candidates)
+    query_vector = weighted(vector(query["text"]), idf)
+    relevance = [cosine(query_vector, row) for row in text]
+    ranks = range(len(candidates))
+    raw_weights = [(0.4 + relevance[i]) / log2(i + 2) for i in ranks]
+    document_weights = [w / sum(raw_weights) for w in raw_weights]
+    neighbors = neighbor_matrix(
+        text, graph, use_graph=use_graph, dense=normalized_embeddings(candidates, embeddings),
+    )
+    query_terms = tokens(query["text"])
+    query_content = set(vector(query["text"]))
+
+    by_role: dict[str, list[Facet]] = {role: [] for role in QUESTIONS}
+    specified_roles = set()
+    scopes = []
+    for concept in concepts:
+        if not concept.roles:
+            continue
+        role = concept.roles.most_common(1)[0][0]
+        in_title = any(mention.weight == 1.0 for mention in concept.mentions.values())
+        if len(concept.mentions) < 2 and not in_title:
+            continue
+        matches = [alias for alias in concept.aliases | {concept.key} if contains(query_terms, alias)]
+        if matches:
+            if any(set(vector(" ".join(alias))) < query_content for alias in matches):
+                specified_roles.add(role)
+                scopes.append(set(concept.mentions))
+            continue
+        if set(concept.key) <= set(query_terms):
+            continue
+        facet = make_facet(concept, neighbors, relevance, document_weights)
+        if facet.quality >= 0.18:
+            by_role[role].append(facet)
+
+    best = Clarification("", [], {}, "No two contrastive directions with sufficient paper evidence.")
+    best_value = 0.0
+    # A new distinction in a constrained query needs representative papers
+    # within that scope. Mentions outside it cannot justify another question.
+    scope = set.intersection(*scopes) if scopes else None
+    for role, facets in by_role.items():
+        if role in specified_roles:
+            continue
+        shortlist = sorted(facets, key=lambda f: (-f.quality, f.concept.key))[:8]
+        for count in (2, 3):
+            for options in combinations(shortlist, count):
+                if not all(distinct(a, b) for a, b in combinations(options, 2)):
+                    continue
+                reps = representative_indices(options, scope)
+                if reps is None:
+                    continue
+                scores = score_question(options, document_weights)
+                # On close scores, prefer two choices and the more strongly
+                # supported question over one with an extra marginal option.
+                value = scores["ask_score"] - 0.015 * (count - 2)
+                if value <= best_value:
+                    continue
+                best_value = value
+                best = Clarification(
+                    QUESTIONS[role], render_options(query, options, reps), scores,
+                    f"Found {count} literature-supported directions for {role}.",
+                )
+    if not best.options and specified_roles:
+        best.reason = "The query specifies a focus and the pool supports no other clear distinction."
+    return best
+
+
+def render_options(
+    query: Query, facets: tuple[Facet, ...], reps: tuple[int, ...],
+) -> list[Option]:
+    result = []
+    for number, (facet, index) in enumerate(zip(facets, reps), 1):
+        mention = facet.concept.mentions[index]
+        label = facet.concept.label
+        label = re.sub(r"\s+", " ", label).strip()
+        evidence = [mention.evidence]
+        result.append({
+            "option_id": f"direction-{number}", "label": label[0].upper() + label[1:],
+            "intent_text": f"{query['text'].strip()} — focus on {label}",
+            "evidence": evidence,
+        })
+    return result
+
+
+def apply_policy(proposal: Clarification, policy: str, threshold: float) -> Decision:
+    if policy not in POLICIES:
+        raise ValueError(f"unknown clarification policy: {policy}")
+    if not isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold must be within [0, 1]")
+    ungated = policy in {"always_ask", "semantic_always_ask"}
+    ask = bool(proposal.options) and (ungated or proposal.scores["ask_score"] >= threshold)
+    reason = proposal.reason
+    if proposal.options:
+        reason += " An eligible question is always asked by this policy." if ungated else (
+            f" Ask score {proposal.scores['ask_score']:.3f}, threshold {threshold:.3f}."
+        )
+    return {
+        "ask": ask, "question": proposal.question if ask else "",
+        "options": proposal.options if ask else [],
+        "reason": reason, "scores": dict(proposal.scores),
+    }
+
+
+@dataclass(frozen=True)
+class Clarifier:
+    threshold: float = 0.13
+    embeddings: Mapping[str, Sequence[float]] | None = None
+
+    def decide(self, query: Query, candidates: list[Candidate], policy: str = "selective") -> Decision:
+        if policy not in POLICIES:
+            raise ValueError(f"unknown clarification policy: {policy}")
+        proposal = analyze(
+            query, candidates, use_graph=policy in {"selective", "always_ask"},
+            embeddings=self.embeddings,
+        )
+        return apply_policy(proposal, policy, self.threshold)
+
+
+DEFAULT = Clarifier()
+
+
+def decide(query: Query, candidates: list[Candidate], policy: str = "selective") -> Decision:
+    return DEFAULT.decide(query, candidates, policy)
