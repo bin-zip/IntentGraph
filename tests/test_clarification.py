@@ -51,7 +51,11 @@ class ClarificationTests(unittest.TestCase):
         reps = set()
         for option in graph["options"]:
             self.assertTrue(option["intent_text"].startswith(q["text"]))
-            self.assertTrue(option["evidence"])
+            sources = {ev["paper_id"] for ev in option["evidence"]}
+            self.assertEqual(len(sources), 2)
+            self.assertEqual(len(sources), len(option["evidence"]))
+            for ev in option["evidence"]:
+                self.assertIn(ev["quote"], by_id[ev["paper_id"]][ev["field"]])
             rep = option["evidence"][0]
             reps.add(rep["paper_id"])
             self.assertIn(rep["quote"], by_id[rep["paper_id"]][rep["field"]])

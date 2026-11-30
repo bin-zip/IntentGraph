@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#262729">
+  <title>IntentGraph · 学术检索助手</title>
+  <meta name="description" content="检索论文，必要时澄清一次研究方向，并排比较澄清前后的排序与原文依据。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b5c'/%3E%3Cg fill='none' stroke='white' stroke-width='1.6'%3E%3Cpath d='m10 10 12 4M9 12v11m3 1 10-7'/%3E%3Ccircle cx='9' cy='9' r='3'/%3E%3Ccircle cx='24' cy='15' r='3'/%3E%3Ccircle cx='9' cy='25' r='2'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#query">跳到搜索框</a>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-graph" viewBox="0 0 24 24"><path d="m7 7 10 3M7 9v8m2 2 8-6"/><circle cx="6" cy="6" r="3"/><circle cx="19" cy="11" r="3"/><circle cx="6" cy="20" r="2"/></symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6v15M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a7 7 0 0 0-5 2 7 7 0 0 0-5-2H3Z"/></symbol>
+    <symbol id="icon-papers" viewBox="0 0 24 24"><path d="M9 3h8l4 4v13H9ZM17 3v5h4M5 6H3v16h13M12 12h6m-6 4h6"/></symbol>
+    <symbol id="icon-sliders" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="icon-clarify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.8 2.8 0 0 1 5.5.7c0 1.8-2.7 2.3-2.7 3.9m0 2.7h.01"/></symbol>
+    <symbol id="icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12h.01"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.01"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14M10 4H4v16h16v-6"/></symbol>
+    <symbol id="icon-quote" viewBox="0 0 24 24"><path d="M10 5H4v7h5c0 4-2 6-5 7m16-14h-6v7h5c0 4-2 6-5 7"/></symbol>
+    <symbol id="icon-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></symbol>
+    <symbol id="icon-compare" viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M3 8h5m-5 8h5m8-8h5m-5 8h5"/></symbol>
+    <symbol id="icon-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="icon-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </svg>
+
+  <aside class="rail" aria-label="快捷导航">
+    <button id="navigation-open" class="rail-brand icon-button" type="button" aria-label="打开导航" title="IntentGraph"><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg></button>
+    <a class="icon-button" href="/" aria-label="新检索" title="新检索"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></a>
+    <button id="rail-search" class="icon-button is-active" type="button" aria-label="论文搜索" title="论文搜索"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+    <button id="saved-open" class="icon-button" type="button" aria-label="收藏论文" title="收藏论文"><svg class="icon" aria-hidden="true"><use href="#icon-bookmark"/></svg></button>
+    <button id="sidebar-graph-btn" class="icon-button" type="button" aria-label="查看意图与原文映射" title="意图与原文映射" disabled><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg></button>
+    <div class="rail-bottom">
+      <button id="settings-open" class="icon-button" type="button" aria-label="实验设置" title="实验设置"><svg class="icon" aria-hidden="true"><use href="#icon-sliders"/></svg></button>
+      <button id="help-open" class="icon-button" type="button" aria-label="使用说明" title="使用说明"><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg></button>
+    </div>
+  </aside>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/" aria-label="IntentGraph 首页">Paper search<span class="brand-subtitle">IntentGraph</span></a>
+      <span id="mode-badge" class="mode-badge" hidden></span>
+    </div>
+  </header>
+
+  <section class="search-hero" aria-label="论文搜索">
+    <div class="container">
+      <div class="hero-intro"><h1>Straight to the source</h1><p>从研究问题出发，找到有依据的论文。</p></div>
+      <form id="search-form" class="search-card">
+        <div class="search-field">
+          <input id="query" aria-label="研究问题" name="query" maxlength="2000" required autocomplete="off" placeholder="输入英文主题、论文标题或研究问题…">
+          <button id="filter-open" class="filter-toggle" type="button" aria-haspopup="dialog" aria-label="筛选结果"><svg class="icon" aria-hidden="true"><use href="#icon-sliders"/></svg><span>筛选</span></button>
+          <button id="search-button" class="search-submit" type="submit" disabled><span id="search-button-label" class="sr-only">开始检索</span><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+        </div>
+        <div class="examples-row"><div id="examples" class="example-list" aria-label="可用示例"></div></div>
+      </form>
+    </div>
+  </section>
+
+  <main id="workspace" class="container">
+    <p id="mode-note" class="mode-note" role="status">正在连接论文库…</p>
+    <p id="error" class="error" role="alert" hidden><span id="error-message"></span></p>
+
+    <div id="welcome" hidden></div>
+    <section id="loading" class="loading-panel" aria-live="polite" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <div><h2>正在检索与分析</h2><p>获取候选论文，并判断是否需要确认研究方向。</p></div>
+    </section>
+
+    <ol id="steps" class="steps" aria-label="当前进度" hidden>
+      <li id="step-search"><span class="step-number">1</span>检索与分析</li>
+      <li id="step-clarify"><span class="step-number">2</span>确认方向</li>
+      <li id="step-results"><span class="step-number">3</span>查看结果</li>
+    </ol>
+
+    <section id="results" aria-labelledby="results-title" hidden>
+        <aside class="results-side">
+          <section id="clarification" class="clarification surface" aria-labelledby="question" hidden>
+            <div class="clarification-heading">
+              <span class="heading-icon"><svg class="icon" aria-hidden="true"><use href="#icon-clarify"/></svg></span>
+              <div>
+                <p class="section-kicker">进一步聚焦</p>
+                <h2 id="question" tabindex="-1"></h2>
+                <p>选择你关心的方向，或保持当前结果。每个选项都附有论文原文。</p>
+              </div>
+              <span class="tag">仅此一问</span>
+            </div>
+            <div id="options" class="option-grid"></div>
+            <div class="clarification-footer">
+              <p id="choice-progress" role="status" hidden>正在根据你的选择重排…</p>
+              <span class="footer-note">还没确定方向？</span>
+              <button id="overview" class="button secondary" type="button">先看全貌</button>
+              <button id="skip" class="button quiet" type="button">跳过，直接看结果</button>
+            </div>
+          </section>
+        </aside>
+      <div class="results-heading">
+        <div class="results-title-group">
+          <h2 id="results-title" tabindex="-1">Results</h2>
+              <div id="status-bar" class="status-bar" hidden>
+      <div class="status-intent">
+        <svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg>
+        <div>
+          <span class="status-label">当前研究意图</span>
+          <strong id="current-intent"></strong>
+        </div>
+        <span id="intent-status-badge" class="system-chip" hidden></span>
+      </div>
+      <div class="status-system">
+        <span class="status-label">系统状态</span>
+        <div>
+          <p id="system-status"></p>
+          <p id="system-reason" class="status-reason"></p>
+        </div>
+      </div>
+    </div>
+
+<span id="candidate-count" class="count-badge"></span>
+        </div>
+        <div class="results-tools"><a href="/" class="home-link" aria-label="返回主页" title="返回主页">×</a>
+          <div class="view-toggle" role="group" aria-label="结果视图">
+            <button id="view-compare" type="button" aria-label="前后对比" title="前后对比" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-panel"/></svg></button>
+            <button id="view-single" type="button" aria-label="单列" title="单列" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-list"/></svg></button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="results-layout">
+        <div class="results-main">
+          <p id="filter-status" class="filter-status" hidden></p>
+          <div id="order-tabs"><button type="button" id="final-order">最终排序</button><button type="button" id="initial-order">初始排序</button></div><ol id="paper-list" class="paper-list"></ol>
+          <div id="compare-view" class="compare-grid" hidden>
+            <section class="compare-col" aria-labelledby="initial-label">
+              <header class="compare-head">
+                <h3 id="initial-label">澄清前 · 初始排序</h3>
+                <p class="col-note">检索返回的顺序</p>
+              </header>
+              <ol id="compare-initial-list" class="paper-list compact"></ol>
+            </section>
+            <section class="compare-col compare-col-final" aria-labelledby="final-label">
+              <header class="compare-head">
+                <h3 id="final-label">澄清后 · 保留初始排序</h3>
+                <p class="col-note" id="final-note">同一候选池</p>
+              </header>
+              <ol id="compare-final-list" class="paper-list compact"></ol>
+            </section>
+          </div>
+          <div id="results-empty" class="results-empty" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+            <h3 id="empty-title"></h3>
+            <p id="empty-description"></p>
+            <button id="retry-query" class="button secondary" type="button">调整检索问题</button>
+          </div>
+          <p id="list-note" class="list-note" hidden></p>
+          <button id="load-more" class="button secondary load-more" type="button" hidden>显示更多论文</button>
+        </div>
+
+
+      </div>
+
+          <div class="downloads">
+            <a id="download-log" class="button secondary" hidden><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg><span id="download-log-label">下载运行记录</span></a>
+            <button id="graph-open" class="button quiet" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg>意图与原文映射</button>
+            <a id="download-evaluation" class="button quiet" hidden>导出评测输入</a>
+          </div>
+      <details id="run-details" class="run-details">
+        <summary><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg>查看本次运行信息<span class="chevron" aria-hidden="true"></span></summary>
+        <dl id="run-meta"></dl>
+      </details>
+    </section>
+    <p id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span class="footer-brand">IntentGraph<span>让每一次检索，都有迹可循。</span></span>
+      <span>AI3602 课程项目 <span class="footer-dot">·</span> 本地试验</span>
+    </div>
+  </footer>
+
+  <dialog id="navigation-dialog" aria-labelledby="navigation-title">
+    <div class="dialog-heading">
+      <h2 id="navigation-title"><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg>IntentGraph</h2>
+      <button class="icon-button dialog-close" type="button" aria-label="关闭导航"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <nav aria-label="应用导航">
+      <a href="/"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>Paper search</a>
+      <p class="navigation-description">检索论文，确认方向，查看原文依据。</p>
+    </nav>
+  </dialog>
+
+  <dialog id="filter-dialog" class="small-dialog" aria-labelledby="filter-title">
+    <div class="dialog-heading"><h2 id="filter-title">筛选当前结果</h2><button class="icon-button dialog-close" type="button" aria-label="关闭筛选"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+    <label class="field-label" for="filter-text">标题或摘要包含</label>
+    <input id="filter-text" class="text-field" type="search" placeholder="例如 diffusion" autocomplete="off">
+    <p class="dialog-note">只筛选列表中的论文，不改变原始排序或评测记录。</p>
+    <div class="dialog-actions"><button id="filter-clear" type="button" class="button quiet">清除筛选</button><button class="button primary dialog-close" type="button">完成</button></div>
+  </dialog>
+
+  <dialog id="saved-dialog" aria-labelledby="saved-title">
+    <div class="dialog-heading"><h2 id="saved-title">收藏论文</h2><button class="icon-button dialog-close" type="button" aria-label="关闭收藏"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+    <p class="dialog-note">保存在当前浏览器中。</p><ul id="saved-list" class="saved-list"></ul>
+  </dialog>
+
+  <dialog id="settings-dialog" class="small-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title">实验设置</h2><button class="icon-button dialog-close" type="button" aria-label="关闭实验设置"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+    <label class="field-label" for="method">下一次检索的策略</label>
+    <select id="method" class="text-field">
+      <option value="selective">选择性提问</option><option value="always_ask">有有效选项就提问</option><option value="semantic_only">去掉图结构的对照</option><option value="no_ask">直接返回初始排序</option><option value="no_ask_rerank">仅按原查询重排</option>
+    </select>
+    <p id="method-note" class="dialog-note">所有策略使用同一重排器。设置在下一次搜索时生效。</p>
+  </dialog>
+
+  <dialog id="graph-dialog" aria-labelledby="graph-title">
+    <div class="dialog-heading">
+      <div><p class="section-kicker">EVIDENCE MAPPING</p><h2 id="graph-title">意图选项与代表论文原文依据</h2></div>
+      <button class="icon-button dialog-close" type="button" aria-label="关闭依据关系图"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <div id="graph-content"></div>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading">
+      <div><p class="section-kicker">开始你的第一轮检索</p><h2 id="help-title">如何使用 IntentGraph</h2></div>
+      <button class="icon-button dialog-close" type="button" aria-label="关闭使用指南"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <ol class="help-steps">
+      <li><strong>输入研究问题</strong><p>使用英文主题或论文标题检索。系统根据候选论文判断是否值得追问；有合适选项时，会在结果上方出现一次澄清。</p></li>
+      <li><strong>最多确认一次方向</strong><p>每个选项标注「基于几篇相关论文」，可展开代表论文与原文片段。「跳过」和「先看全貌」都会保留初始排序。</p></li>
+      <li><strong>切换对比，核查依据</strong><p>用「前后对比」视图并排查看澄清前后的排序；点击论文的「查看依据」展开原文片段与名次变化说明。</p></li>
+    </ol>
+    <p id="help-mode" class="help-note">正在读取数据模式…</p>
+  </dialog>
+</body>
+</html>

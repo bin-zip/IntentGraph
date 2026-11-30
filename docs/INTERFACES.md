@@ -55,9 +55,11 @@ rerank(query: Query, candidates: list[Candidate], option: Option | None) -> list
 
 首版 `limit=30` 是骨架默认值，真实预算由开发集与标注成本确定，冻结后各方法一致。若结果不足不能伪造补齐。
 
-数据索引、图、模型和阈值以明确的初始化/配置方式接入，实际选择后由负责人补充；不能在函数内部悄悄下载模型或读取评测标签。B 的 `decide` 已实现，见 [方法与复现说明](B_METHOD.md)。A 的 `retrieve` 和 C 的 `rerank` 仍是待实现入口。
+数据索引、图、模型和阈值以明确的初始化/配置方式接入，不能在函数内部悄悄下载模型或读取评测标签。A2 检索已实现：先调用 `configure_retrieval(papers_path)` 显式加载规范化论文，再调用 `retrieve(query, limit)`。返回格式不变；未初始化时报错，见 [A2 基础检索](A2_BASELINE_RETRIEVAL.md)。B 的 `decide` 已实现，见 [B 方法说明](B_METHOD.md)。C 的 `rerank` 待实现。
 
 `option=None` 仅用于原查询重排基线。跳过、全貌和不提问分支在应用层直接保留初始排序。无效 option_id 应报错或提示重选，不能自动选择第一项。
+
+A3 开发固定池已提供：`load_frozen_pool(directory)` 返回查询与候选，并检查候选文件哈希。所有方法使用同一池版本，不在澄清或重排时重新召回；详见 [A3 开发说明](A3_QUERY_POOLS.md)。这批任务尚待人工审核，不是正式测试集。
 
 ## 3. 运行记录
 
@@ -88,3 +90,9 @@ rerank(query: Query, candidates: list[Candidate], option: Option | None) -> list
 - 报告失败数量、覆盖率和有效任务数；不能只汇总成功样例。
 
 正式评测前冻结这些约定。若改动，所有方法统一重算。
+
+## 6. A4核心评测入口（2026-11-28）
+
+`ndcg_at_k(ranking, relevance, k=10)` 已按上述增益/折扣实现，要求ranking为完整标注池的排列；缺标报错、IDCG=0返回None。`scripts/score_fixed_pool.py`读取固定池、人工标签和可选排序导出，报告同一有效集合上的初始/最终nDCG及变化、缺标、失败和提问计数。现有人工试标不足以完成真实评分。
+
+应用的完整日志字段不变；评分用精简导出及运行命令见 [A4说明](A4_EVALUATION.md)。本轮实现的是建议指标约定，正式实验前仍需团队冻结标准。

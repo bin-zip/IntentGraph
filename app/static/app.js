@@ -1,0 +1,630 @@
+"use strict";
+const byId = id => document.getElementById(id);
+const show = (id, visible) => { byId(id).hidden = !visible; };
+
+let config;
+let currentRun = null;
+let requestNumber = 0;
+let busy = false;
+let compareMode = false;
+
+/* 模拟样例中的英文界面文案，仅做展示翻译，不改动数据本身。 */
+const translated = {
+  "Which objective would you like to focus on?": "你更关注哪一个目标？",
+  "Reduce model storage": "减少模型存储占用",
+  "Reduce inference latency": "降低推理延迟",
+  "Model compression for reducing storage requirements": "面向降低存储占用的模型压缩",
+  "Model compression for reducing inference latency": "面向降低推理延迟的模型压缩"
+};
+const translate = value => translated[value] || value;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.classList.add("icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#icon-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function sourceLink(paper) {
+  try {
+    const url = new URL(paper.source);
+    if (url.protocol === "http:" || url.protocol === "https:") return url.href;
+  } catch (_) { /* 来源不一定是链接。 */ }
+  return null;
+}
+
+const candidateMap = run => new Map(run.candidates.map(candidate => [candidate.paper.paper_id, candidate]));
+
+function selectedOption(run) {
+  return run.choice?.action === "select"
+    ? (run.decision?.options || []).find(option => option.option_id === run.choice.option_id) || null
+    : null;
+}
+
+const optionPaperCount = option => new Set(option.evidence.map(evidence => evidence.paper_id)).size;
+
+/* 是否真正发生了重排：只有确认方向或对照重排策略才标注名次变化。 */
+const rerankActive = run => run.status === "success" && (!!selectedOption(run) || run.method === "no_ask_rerank");
+
+/* 用完整词展示标题和摘要中的匹配。 */
+const RERANK_STOPWORDS = new Set("a an and are as at be by for from in is it of on or that the this to with".split(" "));
+const tokenize = text => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(term => !RERANK_STOPWORDS.has(term));
+
+function matchedConcepts(run, paper) {
+  const option = selectedOption(run);
+  if (!option) return [];
+  const paperTerms = new Set(tokenize(`${paper.title} ${paper.abstract}`));
+  return [...new Set(tokenize(option.label))].filter(term => paperTerms.has(term)).slice(0, 4);
+}
+
+/* 诚实的系统状态：按真实运行情况描述，不渲染「深度思考」。 */
+function statusLine(run) {
+  if (run.status === "awaiting_choice") {
+    return {badge: "待确认", tone: "warn", text: "检测到多个可能方向，建议确认一次", note: run.decision?.reason || ""};
+  }
+  if (run.status === "error") {
+    return {badge: "运行失败", tone: "warn", text: "本次运行失败", note: run.error?.message || "未生成有效的排序。"};
+  }
+  if (run.status === "empty") {
+    return {badge: "无结果", tone: "neutral", text: "没有候选论文", note: run.decision?.reason || "可以换一种说法再试。"};
+  }
+  const option = selectedOption(run);
+  if (option) {
+    return {badge: "", tone: "", text: `已按「${translate(option.label)}」重排`, note: "同一候选池内重排；仅使用标题、摘要与你确认的意图文本。"};
+  }
+  if (run.choice?.action === "skip") {
+    return {badge: "已跳过", tone: "neutral", text: "用户选择跳过，保留原始排序", note: run.decision?.reason || ""};
+  }
+  if (run.choice?.action === "overview") {
+    return {badge: "先看全貌", tone: "neutral", text: "用户选择先看全貌，保留原始排序", note: run.decision?.reason || ""};
+  }
+  if (run.method === "no_ask") {
+    return {badge: "对照策略", tone: "neutral", text: "需求较明确，直接返回结果", note: "当前策略不提问，保留检索得到的初始排序。"};
+  }
+  if (run.method === "no_ask_rerank") {
+    return {badge: "对照策略", tone: "neutral", text: "不提问，仅按原查询重排", note: "对照策略：同一候选池，仅用原始查询重新打分。"};
+  }
+  return {badge: "无需澄清", tone: "", text: "需求较明确，直接返回结果", note: run.decision?.reason || ""};
+}
+
+function intentText(run) {
+  const option = selectedOption(run);
+  if (option) return translate(option.intent_text || option.label);
+  if (run.choice?.action === "overview") return "了解整体研究方向";
+  return run.query.text;
+}
+
+function setStep(current) {
+  ["step-search", "step-clarify", "step-results"].forEach((id, index) => {
+    const step = byId(id);
+    step.classList.toggle("active", index === current);
+    step.classList.toggle("complete", index < current);
+    if (index === current) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
+}
+
+function setBusy(value) {
+  busy = value;
+  byId("search-button").disabled = value || !config;
+  byId("search-button-label").textContent = value ? "处理中…" : "开始检索";
+  document.querySelectorAll(".option-button, #skip, #overview, .example-button, #retry-query")
+    .forEach(node => { node.disabled = value; });
+  byId("search-form").setAttribute("aria-busy", String(value));
+}
+
+function showError(message) {
+  byId("error-message").textContent = message;
+  byId("error").hidden = false;
+}
+
+function clearError() {
+  byId("error").hidden = true;
+  byId("error-message").textContent = "";
+}
+
+async function post(path, body) {
+  const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "请求失败，请重试。");
+  return result;
+}
+
+function renderStatus(run) {
+  const status = statusLine(run);
+  byId("current-intent").textContent = intentText(run);
+  const badge = byId("intent-status-badge");
+  badge.textContent = status.badge;
+  badge.className = "system-chip" + (status.tone ? ` ${status.tone}` : "");
+  badge.hidden = !status.badge || !!selectedOption(run);
+  byId("system-status").textContent = status.text;
+  byId("system-reason").textContent = status.note;
+  show("status-bar", true);
+  byId("live-status").textContent = status.text;
+}
+
+function renderClarification(run) {
+  byId("question").textContent = translate(run.decision.question);
+  const container = byId("options");
+  container.replaceChildren();
+  const papers = candidateMap(run);
+  for (const option of run.decision.options) {
+    const card = element("div", undefined, "option");
+    const button = element("button", undefined, "option-button");
+    button.type = "button";
+    const direction = element("div", undefined, "option-direction");
+    direction.append(element("strong", translate(option.label)));
+    if (option.intent_text) direction.append(element("span", translate(option.intent_text), "option-meta"));
+    button.append(direction, element("span", "按此方向重排", "option-select-indicator"));
+    button.addEventListener("click", () => choose(run.run_id, "select", option.option_id));
+    card.append(button);
+    if (option.evidence.length) {
+      const details = element("details", undefined, "option-evidence-details");
+      details.append(element("summary", `选项依据（${optionPaperCount(option)} 篇论文原文）`));
+      for (const evidence of option.evidence) {
+        const block = element("div", undefined, "evidence-item");
+        const candidate = papers.get(evidence.paper_id);
+        block.append(element("p", (candidate && candidate.paper.title) || evidence.paper_id));
+        block.append(element("blockquote", evidence.quote));
+        details.append(block);
+      }
+      card.append(details);
+    }
+    container.append(card);
+  }
+}
+
+function deltaBadge(run, candidate, position) {
+  const delta = candidate.initial_rank - position;
+  const badge = element("span", undefined, `rank-delta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`);
+  if (delta !== 0) badge.append(icon("arrow"));
+  badge.append(element("span", delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : "—"));
+  badge.title = delta > 0 ? `较初始排序上升 ${delta} 位` : delta < 0 ? `较初始排序下降 ${-delta} 位` : "名次不变";
+  return badge;
+}
+
+function citingOptions(run, paperId) {
+  return (run.decision?.options || []).filter(option => option.evidence.some(evidence => evidence.paper_id === paperId));
+}
+
+function buildDrawer(run, candidate) {
+  const paper = candidate.paper;
+  const drawer = element("div", undefined, "paper-inline-drawer");
+
+  const facts = element("dl", undefined, "evidence-facts");
+  const addFact = (term, value) => {
+    const row = element("div");
+    row.append(element("dt", term), element("dd", value));
+    facts.append(row);
+  };
+  addFact("初始排名", `第 ${candidate.initial_rank} 位`);
+  const finalIndex = run.final_order.indexOf(paper.paper_id);
+  if (run.status === "success" && finalIndex >= 0) {
+    const delta = candidate.initial_rank - (finalIndex + 1);
+    addFact("最终排名", `第 ${finalIndex + 1} 位（${delta > 0 ? `上升 ${delta}` : delta < 0 ? `下降 ${-delta}` : "名次不变"}）`);
+  }
+  if (paper.source) addFact("来源", paper.source);
+
+
+  const citing = citingOptions(run, paper.paper_id);
+  if (citing.length) {
+    drawer.append(element("p", "原文依据", "evidence-subtitle"));
+    for (const option of citing) {
+      for (const evidence of option.evidence.filter(item => item.paper_id === paper.paper_id)) {
+        const card = element("div", undefined, "quote-card");
+        card.append(element("span", `选项依据 · ${translate(option.label)}`));
+        card.append(element("blockquote", evidence.quote));
+        drawer.append(card);
+      }
+    }
+  } else if (run.decision?.options.length) {
+    drawer.append(element("p", "原文依据", "evidence-subtitle"));
+    drawer.append(element("p", "本轮澄清未引用这篇论文作为任何选项的代表文献。"));
+  }
+
+  const abstractText = paper.abstract.trim();
+  if (abstractText) {
+    const sentences = Array.from(new Intl.Segmenter(undefined, {granularity: "sentence"}).segment(paper.abstract), part => part.segment);
+    const summary = sentences.find(sentence => /\b(we (?:propose|present|introduce|show)|this (?:paper|study) (?:presents|proposes|investigates))\b/i.test(sentence)) || sentences[0];
+    drawer.append(element("p", "一句话概括", "evidence-subtitle"), element("p", summary.trim()));
+    const terms = new Map();
+    const stop = new Set("about after based been between both demonstrate different from have into more most other paper present proposed results show study than that their these this those through using which with".split(" "));
+    for (const term of paper.abstract.toLowerCase().match(/\b[a-z][a-z-]{3,}\b/g) || []) {
+      if (!stop.has(term)) terms.set(term, (terms.get(term) || 0) + 1);
+    }
+    const keywords = [...terms.keys()].sort((a, b) => terms.get(b) - terms.get(a)).slice(0, 5);
+    if (keywords.length) drawer.append(element("p", "摘要关键词", "evidence-subtitle"), element("p", keywords.join(" · ")));
+    drawer.append(element("p", "摘要", "evidence-subtitle"));
+    const abstract = element("div", undefined, "paper-abstract-full");
+    abstract.append(element("p", paper.abstract));
+    drawer.append(abstract);
+  }
+
+  drawer.append(facts);
+  const option = selectedOption(run);
+  const explanation = element("div", undefined, "ranking-explanation");
+  if (rerankActive(run) && finalIndex >= 0) {
+    const delta = candidate.initial_rank - (finalIndex + 1);
+    const movement = delta > 0 ? `从第 ${candidate.initial_rank} 位上升到第 ${finalIndex + 1} 位`
+      : delta < 0 ? `从第 ${candidate.initial_rank} 位下降到第 ${finalIndex + 1} 位`
+        : `仍在第 ${finalIndex + 1} 位`;
+    explanation.append(element("p", `重排后，这篇论文${movement}。`));
+    const paperTerms = new Set(tokenize(`${paper.title} ${paper.abstract}`));
+    const queryMatches = [...new Set(tokenize(run.query.text))].filter(term => paperTerms.has(term));
+    explanation.append(element("p", `原查询匹配词：${queryMatches.join("、") || "无"}`));
+    const concepts = matchedConcepts(run, paper);
+    if (option) {
+      explanation.append(element("p", `所选方向「${translate(option.label)}」的匹配词：${concepts.join("、") || "无"}`));
+    }
+    explanation.append(element("p", "重排比较同一批候选论文的文本相关性，系统给出的原文引用用于佐证澄清选项。"));
+  } else {
+    explanation.textContent = "当前为检索得到的初始顺序。确认一个方向后，可在此查看重排带来的名次变化。";
+  }
+  drawer.append(explanation);
+  return drawer;
+}
+
+function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, withDrawer}) {
+  const paper = candidate.paper;
+  const item = element("li", undefined, "paper");
+
+  const rankColumn = element("div", undefined, "paper-rank");
+  rankColumn.append(element("span", String(position).padStart(2, "0"), "rank"));
+  if (withDelta) rankColumn.append(deltaBadge(run, candidate, position));
+  item.append(rankColumn);
+
+  const content = element("div");
+  const heading = element(titleTag, undefined, titleTag === "h3" ? "paper-title" : undefined);
+  const href = sourceLink(paper);
+  if (href) {
+    const link = element("a", paper.title || "无标题");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.append(icon("external"));
+    heading.append(link);
+  } else {
+    heading.textContent = paper.title || "无标题";
+  }
+  content.append(heading);
+
+  const meta = element("div", undefined, "paper-meta");
+  meta.append(element("span", paper.paper_id));
+  meta.append(element("span", `初始第 ${candidate.initial_rank} 位`));
+
+
+  if (paper.abstract) content.append(element("p", paper.abstract, "paper-summary"));
+
+  if (withDelta) {
+    const concepts = matchedConcepts(run, paper);
+    if (concepts.length) {
+      const match = element("div", undefined, "paper-match");
+      match.append(element("span", "匹配概念"));
+      for (const concept of concepts) match.append(element("span", concept, "concept-chip"));
+      match.title = "这些词来自你确认的意图文本，与该论文标题或摘要存在词面匹配，是重排分数的一部分依据。";
+      content.append(match);
+    }
+  }
+
+  if (withDrawer) {
+    const footer = element("div", undefined, "paper-footer");
+    const inspect = element("button", undefined, "paper-inspect-btn");
+    inspect.type = "button";
+    inspect.setAttribute("aria-expanded", "false");
+    inspect.append(icon("quote"), element("span", "核查依据"));
+    footer.append(meta, inspect);
+    content.append(footer);
+    item.append(content);
+    inspect.addEventListener("click", () => {
+      const alreadyOpen = !!item.querySelector(".paper-inline-drawer");
+      item.querySelector(".paper-inline-drawer")?.remove();
+      inspect.setAttribute("aria-expanded", String(!alreadyOpen));
+      inspect.lastChild.textContent = alreadyOpen ? "核查依据" : "收起依据";
+      if (!alreadyOpen) {
+        item.append(buildDrawer(run, candidate));
+        inspect.setAttribute("aria-expanded", "true");
+      }
+    });
+  } else {
+    item.append(content);
+  }
+  return item;
+}
+
+let originalOrder = false;
+function renderMainList(run) {
+  const list = byId("paper-list");
+  list.replaceChildren();
+  const papers = candidateMap(run);
+  const awaiting = run.status === "awaiting_choice";
+  const order = !originalOrder && !awaiting && run.final_order.length ? run.final_order : run.initial_order;
+  order.slice(0, 10).forEach((id, index) => {
+    const candidate = papers.get(id);
+    if (candidate) {
+      list.append(renderPaper(run, candidate, index + 1, {
+        titleTag: "h3", withDelta: !originalOrder && !awaiting && rerankActive(run), withDrawer: true
+      }));
+    }
+  });
+}
+
+function renderCompare(run) {
+  const papers = candidateMap(run);
+  const fill = (listId, order, isFinal) => {
+    const list = byId(listId);
+    list.replaceChildren();
+    order.slice(0, 10).forEach((id, index) => {
+      const candidate = papers.get(id);
+      if (candidate) {
+        list.append(renderPaper(run, candidate, index + 1, {
+          titleTag: "h4", withDelta: isFinal && rerankActive(run), withDrawer: false
+        }));
+      }
+    });
+  };
+  fill("compare-initial-list", run.initial_order, false);
+  fill("compare-final-list", run.final_order.length ? run.final_order : run.initial_order, true);
+  const option = selectedOption(run);
+  byId("final-label").textContent = option
+    ? `澄清后 · 按「${translate(option.label)}」重排`
+    : run.method === "no_ask_rerank" ? "澄清后 · 仅按原查询重排" : "澄清后 · 保留初始排序";
+  byId("final-note").textContent = option || run.method === "no_ask_rerank"
+    ? "同一候选池，名次变化已标明"
+    : "与初始排序一致";
+}
+
+function setView(compare) {
+  compareMode = compare;
+  show("order-tabs", !compare);
+  byId("view-single").setAttribute("aria-pressed", String(!compare));
+  byId("view-compare").setAttribute("aria-pressed", String(compare));
+  show("paper-list", !compare);
+  show("compare-view", compare);
+}
+
+function renderResults(run) {
+  const awaiting = run.status === "awaiting_choice";
+  const hasList = (awaiting || run.status === "success") && run.candidate_ids.length > 0;
+  const count = run.candidate_ids.length;
+
+  byId("candidate-count").textContent = `${count} 篇候选`;
+  document.querySelector(".view-toggle").hidden = !hasList;
+
+  byId("download-log").hidden = awaiting;
+  byId("download-log").href = `/api/log/${run.run_id}`;
+  byId("download-log-label").textContent = run.synthetic ? "模拟运行日志" : "运行日志";
+  byId("download-evaluation").hidden = awaiting || !config.evaluation_export || !["success", "error", "empty"].includes(run.status);
+  byId("download-evaluation").href = `/api/evaluation/${run.run_id}`;
+  show("run-details", !awaiting);
+
+  const meta = byId("run-meta");
+  meta.replaceChildren();
+  const fields = [
+    ["查询", run.query.text], ["策略", run.method], ["状态", run.status],
+    ["澄清判断", run.decision?.reason || "未生成决策"],
+    ["系统计算", `${run.timings_ms.system_total} ms`], ["用户等待", `${run.timings_ms.user_wait} ms`],
+    ["数据版本", run.dataset_version], ["运行 ID", run.run_id]
+  ];
+  fields.forEach(([term, value]) => { meta.append(element("dt", term), element("dd", value)); });
+
+  const hasGraph = !!(run.decision?.ask && (run.decision.options || []).some(option => option.evidence.length));
+  byId("graph-open").hidden = !hasGraph;
+  byId("sidebar-graph-btn").disabled = !hasGraph;
+
+  show("results-empty", !hasList);
+  if (hasList) {
+    renderMainList(run);
+    renderCompare(run);
+    setView(false);
+    byId("list-note").textContent = awaiting
+      ? "当前为检索得到的初始顺序；确认方向后将在此处更新。"
+      : count > 10
+        ? `页面各视图显示前 10 篇，完整排序（共 ${count} 篇）保存在运行记录中。`
+        : `共 ${count} 篇候选，已全部显示；所有视图使用同一候选池。`;
+    byId("list-note").hidden = false;
+  } else {
+    byId("paper-list").replaceChildren();
+    byId("compare-initial-list").replaceChildren();
+    byId("compare-final-list").replaceChildren();
+    show("paper-list", true);
+    show("compare-view", false);
+    byId("list-note").hidden = true;
+    const failed = run.status === "error";
+    byId("empty-title").textContent = failed ? "本次运行失败" : "没有找到候选论文";
+    byId("empty-description").textContent = failed
+      ? (run.error?.message || "请调整检索问题后重试。")
+      : "换一种说法，或检查数据来源后再试。";
+  }
+  show("results", true);
+}
+
+function buildGraph(run) {
+  const content = byId("graph-content");
+  content.replaceChildren();
+  const papers = candidateMap(run);
+  const options = run.decision?.options || [];
+  content.append(element("p", `共 ${options.length} 个方向，连线指向作为依据的候选论文。`, "graph-summary"));
+  for (const option of options) {
+    const row = element("div", undefined, "relation-row");
+    const intent = element("div", undefined, "relation-intent");
+    intent.append(element("h3", translate(option.label)));
+    if (option.intent_text) intent.append(element("p", translate(option.intent_text)));
+    intent.append(element("p", `基于 ${optionPaperCount(option)} 篇相关论文`));
+    row.append(intent, icon("arrow"));
+    const papersList = element("ul", undefined, "relation-papers");
+    for (const evidence of option.evidence) {
+      const entry = element("li", undefined, "relation-paper");
+      const candidate = papers.get(evidence.paper_id);
+      entry.append(element("h4", (candidate && candidate.paper.title) || evidence.paper_id));
+      entry.append(element("blockquote", evidence.quote));
+      papersList.append(entry);
+    }
+    row.append(papersList);
+    content.append(row);
+  }
+}
+
+function render(run) {
+  originalOrder = run.status === "awaiting_choice";
+  byId("final-order").disabled = originalOrder;
+  markOrder();
+  currentRun = run;
+  const awaiting = run.status === "awaiting_choice";
+  show("welcome", false);
+  show("loading", false);
+  show("steps", true);
+  setStep(awaiting ? 1 : 2);
+  renderStatus(run);
+  renderResults(run);
+
+  if (awaiting) {
+    renderClarification(run);
+    show("clarification", true);
+  } else {
+    byId("options").replaceChildren();
+    show("clarification", false);
+  }
+
+  if (run.status === "error") showError(run.error?.message || "本次运行失败。");
+  if (!byId("graph-open").hidden) buildGraph(run);
+  byId(awaiting ? "question" : "results-title").focus({preventScroll: true});
+}
+
+async function search(event) {
+  event?.preventDefault();
+  if (busy || !config || !byId("search-form").reportValidity()) return;
+  const token = ++requestNumber;
+  const previous = currentRun?.run_id;
+  currentRun = null;
+  byId("sidebar-graph-btn").disabled = true;
+  document.body.classList.add("has-run");
+  clearError();
+  byId("options").replaceChildren();
+  show("clarification", false);
+  show("results", false);
+  show("status-bar", false);
+  show("welcome", false);
+  show("steps", true);
+  setStep(0);
+  show("loading", true);
+  setBusy(true);
+  try {
+    const run = await post("/api/search", {text: byId("query").value, method: byId("method").value, previous_run_id: previous || null});
+    if (token === requestNumber) render(run);
+  } catch (error) {
+    if (token === requestNumber) {
+      show("loading", false);
+      show("steps", false);
+      byId("paper-list").replaceChildren();
+      showError(error.message);
+    }
+  } finally {
+    if (token === requestNumber) setBusy(false);
+  }
+}
+
+async function choose(runId, action, optionId = null) {
+  if (busy || !currentRun || currentRun.run_id !== runId || currentRun.status !== "awaiting_choice") return;
+  const token = requestNumber;
+  clearError();
+  byId("choice-progress").hidden = false;
+  setBusy(true);
+  try {
+    const run = await post("/api/choice", {run_id: runId, action, option_id: optionId});
+    if (token === requestNumber) render(run);
+  } catch (error) {
+    if (token === requestNumber) showError(error.message);
+  } finally {
+    if (token === requestNumber) { setBusy(false); byId("choice-progress").hidden = true; }
+  }
+}
+
+function focusQuery() {
+  const query = byId("query");
+  query.focus();
+  query.select();
+  query.scrollIntoView({block: "center"});
+}
+
+function openGraph() {
+  if (!currentRun) return;
+  buildGraph(currentRun);
+  byId("graph-dialog").showModal();
+}
+
+byId("search-form").addEventListener("submit", search);
+byId("skip").addEventListener("click", () => currentRun && choose(currentRun.run_id, "skip"));
+byId("overview").addEventListener("click", () => currentRun && choose(currentRun.run_id, "overview"));
+byId("retry-query").addEventListener("click", focusQuery);
+byId("view-single").addEventListener("click", () => setView(false));
+byId("view-compare").addEventListener("click", () => setView(true));
+byId("graph-open").addEventListener("click", openGraph);
+byId("navigation-open").addEventListener("click", () => byId("navigation-dialog").showModal());
+byId("sidebar-graph-btn").addEventListener("click", () => {
+  byId("navigation-dialog").close();
+  openGraph();
+});
+byId("help-open").addEventListener("click", () => {
+  byId("navigation-dialog").close();
+  byId("help-dialog").showModal();
+});
+document.querySelectorAll("dialog .dialog-close").forEach(button =>
+  button.addEventListener("click", event => event.target.closest("dialog").close()));
+document.querySelectorAll("dialog").forEach(dialog =>
+  dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); }));
+
+(async () => {
+  try {
+    const response = await fetch("/api/config");
+    if (!response.ok) throw new Error("无法加载本地应用配置。");
+    config = await response.json();
+    byId("mode-note").textContent = config.label;
+    const badge = byId("mode-badge");
+    badge.hidden = false;
+    badge.textContent = config.mode === "synthetic" ? "模拟样例数据" : "真实数据";
+    badge.classList.toggle("real", config.mode !== "synthetic");
+    byId("help-mode").textContent = config.mode === "synthetic"
+      ? "当前为模拟开发样例：论文、问题与初始分数均为人工构造，仅用于验证界面与重排流程。"
+      : config.label;
+    if (config.mode === "synthetic") {
+      byId("method-note").textContent = "模拟模式复用同一个预设问题，仅用于验证界面与重排，不用于比较提问算法。";
+    }
+    for (const example of config.examples) {
+      const button = element("button", example.label, "example-button");
+      button.type = "button";
+      button.dataset.exampleLabel = example.label;
+      button.addEventListener("click", () => { byId("query").value = example.text; search(); });
+      byId("examples").append(button);
+    }
+
+    setBusy(false);
+  } catch (error) {
+    showError(`${error.message} 请确认 Python 服务仍在运行，刷新页面后重试。`);
+  }
+})();
+
+function markOrder() {
+  byId("initial-order").setAttribute("aria-pressed", String(originalOrder));
+  byId("final-order").setAttribute("aria-pressed", String(!originalOrder));
+}
+for (const id of ["initial-order", "final-order"]) {
+  byId(id).onclick = () => {
+    originalOrder = id === "initial-order";
+    markOrder();
+    if (currentRun) renderMainList(currentRun);
+  };
+}
+byId("method").addEventListener("change", event => {
+  byId("strategy-label").textContent = event.target.selectedOptions[0].text;
+  event.target.closest("details").open = false;
+});
