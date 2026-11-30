@@ -3,7 +3,9 @@
 每条宽泛查询取 BM25 前 N 篇候选，依次把每篇候选当作用户要找的论文。
 所有提问方法共用同一个模拟用户：选择在目标论文标题或摘要中出现次数最多的
 选项标签，一个都不出现就选“先看全貌”（保留初始排序）。所有方法共用 C 的
-重排器（意图文本统一为“查询 — focus on 标签”），因此差别只来自“问什么”。
+重排器（意图文本统一为“查询 — focus on 标签, 标签”），因此差别只来自“问什么”。
+选项越多，模拟用户越容易找到对应的方向，所以按选项数对齐比较：
+b-v3、b-v4（2–3 个选项）对 cluster3 / frequent3，b-v4-wide（2–4 个）对 cluster4 / frequent4。
 
 方法
   no_ask            初始 BM25 排序
@@ -11,14 +13,15 @@
   rm3               不提问，RM3 式伪相关反馈：用前 5 篇的高权重词扩展查询后重排
   random_facet      随机选两个在候选中出现 ≥2 次的短语（5 个种子取平均）
   frequent          选出现文档数最多的两个短语
-  frequent3         同上，取三个
-  cluster / cluster3 TF-IDF 球面 k-means（k=2 / 3），每簇取最具区分度的词作为选项
+  frequent3/4       同上，取三个 / 四个
+  cluster/3/4       TF-IDF 球面 k-means（k=2 / 3 / 4），每簇取最具区分度的词作为选项
   info_gain         选使候选池划分熵最大的一对短语（20 questions 式二分）
   b-v1 / b-v2       本项目 B 的选择性提问
   b-v2-always       b-v2 只要有有效选项就提问
   b-v3              期望收益（EVPI）选题：在 b-v2 的方向和复现的多词短语中，
                     挑使目标论文预期倒数名次提升最大的一组选项
-
+  b-v4              同 b-v3，但目标先验取整个候选池，复现短语只需 2 篇相关论文支持
+  b-v4-wide         b-v4 最多给 4 个选项（仅用于评测，演示界面约定 2–3 个）
     python scripts/b_baselines.py --papers data/processed/demo_corpus/papers.jsonl
 """
 
@@ -205,6 +208,8 @@ def evaluate(queries, index, limit, methods, user="lexical"):
                    "per_query": []} for m in methods}
     v1, v2 = Clarifier(profile="b-v1"), Clarifier(profile="b-v2")
     v3 = Clarifier(profile="b-v3") if "b-v3" in methods else None
+    v4 = Clarifier(profile="b-v4") if "b-v4" in methods else None
+    v4w = Clarifier(profile="b-v4-wide") if "b-v4-wide" in methods else None
     for number, text in enumerate(queries):
         query = {"query_id": f"q{number}", "text": text}
         candidates = index.retrieve(query, limit)
@@ -228,6 +233,11 @@ def evaluate(queries, index, limit, methods, user="lexical"):
                 option_sets[method] = [cluster_options(query, candidates)]
             elif method == "cluster3":
                 option_sets[method] = [cluster_options(query, candidates, k=3)]
+            elif method == "cluster4":
+                option_sets[method] = [cluster_options(query, candidates, k=4)]
+            elif method == "frequent4":
+                chosen = non_overlapping(sorted(pool, key=lambda c: (-len(c.mentions), c.key)), 4)
+                option_sets[method] = [concept_options(query, concepts, chosen) if len(chosen) == 4 else []]
             elif method == "frequent3":
                 chosen = non_overlapping(sorted(pool, key=lambda c: (-len(c.mentions), c.key)), 3)
                 option_sets[method] = [concept_options(query, concepts, chosen) if len(chosen) == 3 else []]
@@ -239,6 +249,10 @@ def evaluate(queries, index, limit, methods, user="lexical"):
                 option_sets[method] = [v2.decide(query, candidates, "always_ask")["options"]]
             elif method == "b-v3":
                 option_sets[method] = [v3.decide(query, candidates)["options"]]
+            elif method == "b-v4":
+                option_sets[method] = [v4.decide(query, candidates)["options"]]
+            elif method == "b-v4-wide":
+                option_sets[method] = [v4w.decide(query, candidates)["options"]]
         fixed = {"no_ask": [c["paper"]["paper_id"] for c in candidates],
                  "query_rerank": [r["paper_id"] for r in rerank(query, candidates, None)]}
         if "rm3" in methods:
@@ -307,8 +321,8 @@ def main():
     parser.add_argument("--split", choices=("all", "dev", "test"), default="all",
                         help="dev = even-numbered queries, test = odd-numbered queries")
     parser.add_argument("--methods", nargs="+", default=[
-        "no_ask", "query_rerank", "rm3", "random_facet", "frequent", "frequent3", "cluster", "cluster3", "info_gain",
-        "b-v1", "b-v2", "b-v2-always", "b-v3"])
+        "no_ask", "query_rerank", "rm3", "random_facet", "frequent", "frequent3", "cluster", "cluster3", "cluster4",
+        "frequent4", "info_gain", "b-v1", "b-v2", "b-v2-always", "b-v3", "b-v4", "b-v4-wide"])
     parser.add_argument("--user", choices=("lexical", "title", "noisy", "example"), default="lexical")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args()
@@ -326,12 +340,17 @@ def main():
     for method, item in summary.items():
         print(f"| {method} | {item['asked_queries']:.1f} | {item['mrr']:.4f} | {item['top10']:.1%} | "
               f"{item['improved']:.1%} | {item['worsened']:.1%} | {item['answered']:.1%} |")
-    if "b-v3" in summary:
-        others = [m for m in summary if m != "b-v3"]
-        best = max(others, key=lambda m: summary[m]["mrr"])
-        p = paired_bootstrap(summary["b-v3"]["per_query_mrr"], summary[best]["per_query_mrr"])
-        wins = sum(a > b for a, b in zip(summary["b-v3"]["per_query_mrr"], summary[best]["per_query_mrr"]))
-        print(f"\nb-v3 对最强基线 {best}：按查询配对 bootstrap p = {p:.4f}，"
+    baselines = [m for m in summary if not m.startswith("b-v")]
+    # Compare at matched option counts: b-v3 and b-v4 ask with up to 3 options, b-v4-wide with up to 4.
+    narrow = {"cluster4", "frequent4"}
+    for ours, excluded in (("b-v3", narrow), ("b-v4", narrow), ("b-v4-wide", set())):
+        rivals = [m for m in baselines if m not in excluded]
+        if ours not in summary or not rivals:
+            continue
+        best = max(rivals, key=lambda m: summary[m]["mrr"])
+        p = paired_bootstrap(summary[ours]["per_query_mrr"], summary[best]["per_query_mrr"])
+        wins = sum(a > b for a, b in zip(summary[ours]["per_query_mrr"], summary[best]["per_query_mrr"]))
+        print(f"\n{ours} 对选项数不多于它的最强基线 {best}：按查询配对 bootstrap p = {p:.4f}，"
               f"{wins}/{len(summary[best]['per_query_mrr'])} 条查询 MRR 更高")
     if args.json:
         args.json.write_text(json.dumps({"queries": queries, "user": args.user, "summary": summary},

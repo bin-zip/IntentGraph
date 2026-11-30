@@ -24,16 +24,32 @@ QUESTIONS = {
 POLICIES = {"selective", "always_ask", "semantic_only", "semantic_always_ask"}
 MAX_EVIDENCE_PAPERS = 3
 MIN_RELATIVE_TOPIC_SIMILARITY = 0.5
-# b-v3: expected value of the answer (EVPI-style one-step lookahead).
+# b-v3 and b-v4: expected value of the answer (EVPI-style one-step lookahead).
 EVPI_SHORTLIST = 14
-EVPI_PRIOR = "topical"
 EVPI_MIN_GAIN = 0.005
 EVPI_MIN_QUALITY = 0.08
 EVPI_MIXED = True
 # B's answer model: a direction named in the target's title is recognised for sure,
 # one found only in its abstract half the time.
 EVPI_ABSTRACT_ANSWER = 0.5
-EVPI_MIN_PLAIN_SUPPORT = 3
+
+
+@dataclass(frozen=True)
+class EvpiSettings:
+    max_options: int        # options per question (2 up to this many)
+    prior: str              # target prior: "topical" papers only, or "uniform" over the pool
+    min_plain_support: int  # on-topic papers an untyped phrase needs to become a direction
+
+
+# b-v4 differs only in these settings; they were chosen on the dev split of the
+# full corpus and checked once on its test split and on a second corpus.
+# b-v4-wide asks with up to four options. The demo's Decision contract allows
+# two or three, so it is an evaluation profile only.
+EVPI = {
+    "b-v3": EvpiSettings(max_options=3, prior="topical", min_plain_support=3),
+    "b-v4": EvpiSettings(max_options=3, prior="uniform", min_plain_support=2),
+    "b-v4-wide": EvpiSettings(max_options=4, prior="uniform", min_plain_support=2),
+}
 
 
 GENERIC_MODIFIERS = set("""
@@ -62,8 +78,8 @@ def is_maximal(concept: Concept, texts: list[tuple[str, ...]]) -> bool:
     return not total or not following or following.most_common(1)[0][1] / total < 0.5
 
 
-def plain_direction(concept, query_terms, query_content, topical, size, texts) -> bool:
-    """An untyped shared phrase that may still name a direction (b-v3 only)."""
+def plain_direction(concept, query_terms, query_content, topical, size, texts, settings=EVPI["b-v3"]) -> bool:
+    """An untyped shared phrase that may still name a direction (b-v3 and later)."""
     from .insight import FILLER
 
     edges = {concept.key[0], concept.key[-1]}
@@ -71,7 +87,8 @@ def plain_direction(concept, query_terms, query_content, topical, size, texts) -
             or not is_maximal(concept, texts):
         return False
     support = topical.intersection(concept.mentions)
-    if len(concept.key) < 2 or len(support) < EVPI_MIN_PLAIN_SUPPORT or len(concept.mentions) > 0.8 * size:
+    # Single words ("Context", "Prompt") are too vague to name a direction.
+    if len(concept.key) < 2 or len(support) < settings.min_plain_support or len(concept.mentions) > 0.8 * size:
         return False
     if set(concept.key) & FILLER or contains(query_terms, concept.key) or set(concept.key) <= set(query_terms):
         return False
@@ -276,8 +293,8 @@ def analyze(
     paper_tokens = [tokens(row["paper"]["title"] + " . " + row["paper"]["abstract"]) for row in candidates]
     for concept in concepts:
         if not concept.roles:
-            if profile == "b-v3" and EVPI_MIXED and plain_direction(
-                    concept, query_terms, query_content, topical_papers, len(candidates), paper_tokens):
+            if profile in EVPI and EVPI_MIXED and plain_direction(
+                    concept, query_terms, query_content, topical_papers, len(candidates), paper_tokens, EVPI[profile]):
                 facet = make_facet(concept, neighbors, relevance, document_weights, topical_papers)
                 if facet.quality >= EVPI_MIN_QUALITY:
                     mixed.append(facet)
@@ -300,7 +317,7 @@ def analyze(
         if set(concept.key) <= set(query_terms) or query_content <= set(concept.key):
             continue
         facet = make_facet(concept, neighbors, relevance, document_weights, topical_papers)
-        if facet.quality >= (EVPI_MIN_QUALITY if profile == "b-v3" else 0.18):
+        if facet.quality >= (EVPI_MIN_QUALITY if profile in EVPI else 0.18):
             by_role[role].append(facet)
             mixed.append(facet)
 
@@ -309,11 +326,9 @@ def analyze(
     # A new distinction in a constrained query needs representative papers
     # within that scope. Mentions outside it cannot justify another question.
     scope = set.intersection(*scopes) if scopes else None
-    evpi = profile == "b-v3"
+    evpi = EVPI.get(profile)
     if evpi:
-        if EVPI_PRIOR == "weighted":
-            prior = document_weights
-        elif EVPI_PRIOR == "topical":
+        if evpi.prior == "topical":
             prior = [(i in topical_papers) / len(topical_papers) for i in ranks]
         else:
             prior = [1 / len(candidates)] * len(candidates)
@@ -325,7 +340,7 @@ def analyze(
         if role in specified_roles:
             continue
         shortlist = sorted(facets, key=lambda f: (-f.quality, f.concept.key))[:EVPI_SHORTLIST if evpi else 8]
-        for count in (2, 3):
+        for count in range(2, (evpi.max_options if evpi else 3) + 1):
             for options in combinations(shortlist, count):
                 if not all(distinct(a, b) for a, b in combinations(options, 2)):
                     continue
@@ -376,7 +391,7 @@ def render_options(
             label = display_case(label)
         evidence = [facet.concept.mentions[i].evidence for i in indices]
         intent = f"{query['text'].strip()} — focus on {label}"
-        if profile == "b-v3":
+        if profile in EVPI:
             # The chosen direction weighs twice the query words in C's intent vector.
             intent += f", {label}"
         result.append({
@@ -412,8 +427,8 @@ ASK_THRESHOLD = 0.13
 
 
 def default_threshold(profile: str) -> float:
-    """b-v1/b-v2 gate on the ask score; b-v3 gates on the expected gain."""
-    return EVPI_MIN_GAIN if profile == "b-v3" else ASK_THRESHOLD
+    """b-v1/b-v2 gate on the ask score; b-v3 and later gate on the expected gain."""
+    return EVPI_MIN_GAIN if profile in EVPI else ASK_THRESHOLD
 
 
 @dataclass(frozen=True)
