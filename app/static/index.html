@@ -82,62 +82,65 @@
     </ol>
 
     <section id="results" aria-labelledby="results-title" hidden>
-        <aside class="results-side">
-          <section id="clarification" class="clarification surface" aria-labelledby="question" hidden>
-            <div class="clarification-heading">
-              <span class="heading-icon"><svg class="icon" aria-hidden="true"><use href="#icon-clarify"/></svg></span>
-              <div>
-                <p class="section-kicker">进一步聚焦</p>
-                <h2 id="question" tabindex="-1"></h2>
-                <p>选择你关心的方向，或保持当前结果。每个选项都附有论文原文。</p>
-              </div>
-              <span class="tag">仅此一问</span>
+      <aside class="results-side">
+        <section id="clarification" class="clarification surface" aria-labelledby="question" hidden>
+          <div class="clarification-heading">
+            <span class="heading-icon"><svg class="icon" aria-hidden="true"><use href="#icon-clarify"/></svg></span>
+            <div>
+              <p class="section-kicker">进一步聚焦</p>
+              <h2 id="question" tabindex="-1"></h2>
+              <p>选择你关心的方向，或保持当前结果。每个选项都附有论文原文。</p>
             </div>
-            <div id="options" class="option-grid"></div>
-            <div class="clarification-footer">
-              <p id="choice-progress" role="status" hidden>正在根据你的选择重排…</p>
-              <span class="footer-note">还没确定方向？</span>
-              <button id="overview" class="button secondary" type="button">先看全貌</button>
-              <button id="skip" class="button quiet" type="button">跳过，直接看结果</button>
-            </div>
-          </section>
-        </aside>
+            <span class="tag">仅此一问</span>
+          </div>
+          <div id="options" class="option-grid"></div>
+          <div class="clarification-footer">
+            <p id="choice-progress" role="status" hidden>正在根据你的选择重排…</p>
+            <span class="footer-note">还没确定方向？</span>
+            <button id="overview" class="button secondary" type="button">先看全貌</button>
+            <button id="skip" class="button quiet" type="button">跳过，直接看结果</button>
+          </div>
+        </section>
+      </aside>
       <div class="results-heading">
         <div class="results-title-group">
           <h2 id="results-title" tabindex="-1">Results</h2>
-              <div id="status-bar" class="status-bar" hidden>
-      <div class="status-intent">
-        <svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg>
-        <div>
-          <span class="status-label">当前研究意图</span>
-          <strong id="current-intent"></strong>
+          <div id="status-bar" class="status-bar" hidden>
+            <div class="status-intent">
+              <svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg>
+              <div>
+                <span class="status-label">当前研究意图</span>
+                <strong id="current-intent"></strong>
+              </div>
+              <span id="intent-status-badge" class="system-chip" hidden></span>
+            </div>
+            <div class="status-system">
+              <span class="status-label">系统状态</span>
+              <div>
+                <p id="system-status"></p>
+                <p id="system-reason" class="status-reason"></p>
+              </div>
+            </div>
+          </div>
+          <span id="candidate-count" class="count-badge"></span>
         </div>
-        <span id="intent-status-badge" class="system-chip" hidden></span>
-      </div>
-      <div class="status-system">
-        <span class="status-label">系统状态</span>
-        <div>
-          <p id="system-status"></p>
-          <p id="system-reason" class="status-reason"></p>
-        </div>
-      </div>
-    </div>
-
-<span id="candidate-count" class="count-badge"></span>
-        </div>
-        <div class="results-tools"><a href="/" class="home-link" aria-label="返回主页" title="返回主页">×</a>
+        <div class="results-tools">
+          <a href="/" class="home-link" aria-label="返回主页" title="返回主页">×</a>
           <div class="view-toggle" role="group" aria-label="结果视图">
             <button id="view-compare" type="button" aria-label="前后对比" title="前后对比" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-panel"/></svg></button>
             <button id="view-single" type="button" aria-label="单列" title="单列" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-list"/></svg></button>
           </div>
-
         </div>
       </div>
 
       <div class="results-layout">
         <div class="results-main">
           <p id="filter-status" class="filter-status" hidden></p>
-          <div id="order-tabs"><button type="button" id="final-order">最终排序</button><button type="button" id="initial-order">初始排序</button></div><ol id="paper-list" class="paper-list"></ol>
+          <div id="order-tabs">
+            <button type="button" id="final-order">最终排序</button>
+            <button type="button" id="initial-order">初始排序</button>
+          </div>
+          <ol id="paper-list" class="paper-list"></ol>
           <div id="compare-view" class="compare-grid" hidden>
             <section class="compare-col" aria-labelledby="initial-label">
               <header class="compare-head">
@@ -163,15 +166,13 @@
           <p id="list-note" class="list-note" hidden></p>
           <button id="load-more" class="button secondary load-more" type="button" hidden>显示更多论文</button>
         </div>
-
-
       </div>
 
-          <div class="downloads">
-            <a id="download-log" class="button secondary" hidden><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg><span id="download-log-label">下载运行记录</span></a>
-            <button id="graph-open" class="button quiet" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg>意图与原文映射</button>
-            <a id="download-evaluation" class="button quiet" hidden>导出评测输入</a>
-          </div>
+      <div class="downloads">
+        <a id="download-log" class="button secondary" hidden><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg><span id="download-log-label">下载运行记录</span></a>
+        <button id="graph-open" class="button quiet" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg>意图与原文映射</button>
+        <a id="download-evaluation" class="button quiet" hidden>导出评测输入</a>
+      </div>
       <details id="run-details" class="run-details">
         <summary><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg>查看本次运行信息<span class="chevron" aria-hidden="true"></span></summary>
         <dl id="run-meta"></dl>

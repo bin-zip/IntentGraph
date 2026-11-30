@@ -366,6 +366,7 @@ dialog::backdrop { background: rgb(25 35 30 / 40%); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* ---- 覆盖层：首页居中布局（后声明，覆盖上方基础样式） ---- */
 :root { --serif: inherit; }
 .topbar { position:sticky; top:0; z-index:20; background:var(--bg); border:0; }
 .topbar-inner { width:100%; padding:0 30px; gap:16px; }
@@ -413,7 +414,7 @@ body:not(.has-run) #workspace { flex:0; padding:0; }
 .downloads {display:flex;justify-content:center;flex-wrap:wrap;margin:20px auto;}
 @media(max-width:600px){ .search-hero .container,#workspace{width:calc(100% - 28px);} .search-field {gap:7px;padding-left:14px;} .search-field input{font-size:15px;width:0;} .search-submit{width:40px;height:40px;} .experiment summary{font-size:12px;} .results-heading{flex-wrap:wrap;} .paper-list:not(.compact) .paper{padding:15px;} .hero-intro h1{font-size:28px;} }
 
-/* Compact search and evidence layout */
+/* ---- 覆盖层：紧凑搜索与依据展示 ---- */
 .topbar-inner { padding-inline: 26px; gap: 9px; }
 #navigation-open { order: -1; color: var(--faint); }
 .brand { font-size: 17px; font-weight: 600; }

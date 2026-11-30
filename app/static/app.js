@@ -1,22 +1,40 @@
+/* IntentGraph 界面脚本：查询、一轮澄清选择、排序前后对比与原文依据展示。
+   只调用本地 /api 接口，无外部依赖；排序完全由后端计算，前端仅渲染与解释。 */
 "use strict";
-const byId = id => document.getElementById(id);
-const show = (id, visible) => { byId(id).hidden = !visible; };
 
-let config;
-let currentRun = null;
-let requestNumber = 0;
-let busy = false;
-let compareMode = false;
+/* ---- 常量 ---- */
 
-/* 模拟样例中的英文界面文案，仅做展示翻译，不改动数据本身。 */
-const translated = {
+/* 模拟样例中英文界面文案的展示翻译，不改动数据本身。 */
+const TRANSLATIONS = {
   "Which objective would you like to focus on?": "你更关注哪一个目标？",
   "Reduce model storage": "减少模型存储占用",
   "Reduce inference latency": "降低推理延迟",
   "Model compression for reducing storage requirements": "面向降低存储占用的模型压缩",
   "Model compression for reducing inference latency": "面向降低推理延迟的模型压缩"
 };
-const translate = value => translated[value] || value;
+const translate = value => TRANSLATIONS[value] || value;
+
+/* 与后端 TF-IDF 重排相同的停用词口径，仅用于解释匹配概念，不参与排序。 */
+const RERANK_STOPWORDS = new Set("a an and are as at be by for from in is it of on or that the this to with".split(" "));
+
+/* 摘要关键词提取的英文停用词，仅用于「核查依据」抽屉里的展示性关键词。 */
+const KEYWORD_STOPWORDS = new Set("about after based been between both demonstrate different from have into more most other paper present proposed results show study than that their these this those through using which with".split(" "));
+
+/* ---- 页面状态 ---- */
+
+/* 当前配置、最近一次运行与进行中的请求序号；
+   originalOrder 记录主列表当前展示初始排序（true）还是最终排序（false）。 */
+let config;
+let currentRun = null;
+let requestNumber = 0;
+let busy = false;
+let compareMode = false;
+let originalOrder = false;
+
+/* ---- DOM 工具 ---- */
+
+const byId = id => document.getElementById(id);
+const show = (id, visible) => { byId(id).hidden = !visible; };
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -43,6 +61,8 @@ function sourceLink(paper) {
   return null;
 }
 
+/* ---- 运行数据取用 ---- */
+
 const candidateMap = run => new Map(run.candidates.map(candidate => [candidate.paper.paper_id, candidate]));
 
 function selectedOption(run) {
@@ -57,7 +77,6 @@ const optionPaperCount = option => new Set(option.evidence.map(evidence => evide
 const rerankActive = run => run.status === "success" && (!!selectedOption(run) || run.method === "no_ask_rerank");
 
 /* 用完整词展示标题和摘要中的匹配。 */
-const RERANK_STOPWORDS = new Set("a an and are as at be by for from in is it of on or that the this to with".split(" "));
 const tokenize = text => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(term => !RERANK_STOPWORDS.has(term));
 
 function matchedConcepts(run, paper) {
@@ -66,6 +85,8 @@ function matchedConcepts(run, paper) {
   const paperTerms = new Set(tokenize(`${paper.title} ${paper.abstract}`));
   return [...new Set(tokenize(option.label))].filter(term => paperTerms.has(term)).slice(0, 4);
 }
+
+/* ---- 状态与意图文案 ---- */
 
 /* 诚实的系统状态：按真实运行情况描述，不渲染「深度思考」。 */
 function statusLine(run) {
@@ -133,12 +154,16 @@ function clearError() {
   byId("error-message").textContent = "";
 }
 
+/* ---- 本地 API ---- */
+
 async function post(path, body) {
   const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "请求失败，请重试。");
   return result;
 }
+
+/* ---- 渲染：状态条 ---- */
 
 function renderStatus(run) {
   const status = statusLine(run);
@@ -152,6 +177,8 @@ function renderStatus(run) {
   show("status-bar", true);
   byId("live-status").textContent = status.text;
 }
+
+/* ---- 渲染：澄清卡片 ---- */
 
 function renderClarification(run) {
   byId("question").textContent = translate(run.decision.question);
@@ -184,6 +211,8 @@ function renderClarification(run) {
   }
 }
 
+/* ---- 渲染：论文条目与依据抽屉 ---- */
+
 function deltaBadge(run, candidate, position) {
   const delta = candidate.initial_rank - position;
   const badge = element("span", undefined, `rank-delta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`);
@@ -215,7 +244,6 @@ function buildDrawer(run, candidate) {
   }
   if (paper.source) addFact("来源", paper.source);
 
-
   const citing = citingOptions(run, paper.paper_id);
   if (citing.length) {
     drawer.append(element("p", "原文依据", "evidence-subtitle"));
@@ -238,9 +266,8 @@ function buildDrawer(run, candidate) {
     const summary = sentences.find(sentence => /\b(we (?:propose|present|introduce|show)|this (?:paper|study) (?:presents|proposes|investigates))\b/i.test(sentence)) || sentences[0];
     drawer.append(element("p", "一句话概括", "evidence-subtitle"), element("p", summary.trim()));
     const terms = new Map();
-    const stop = new Set("about after based been between both demonstrate different from have into more most other paper present proposed results show study than that their these this those through using which with".split(" "));
     for (const term of paper.abstract.toLowerCase().match(/\b[a-z][a-z-]{3,}\b/g) || []) {
-      if (!stop.has(term)) terms.set(term, (terms.get(term) || 0) + 1);
+      if (!KEYWORD_STOPWORDS.has(term)) terms.set(term, (terms.get(term) || 0) + 1);
     }
     const keywords = [...terms.keys()].sort((a, b) => terms.get(b) - terms.get(a)).slice(0, 5);
     if (keywords.length) drawer.append(element("p", "摘要关键词", "evidence-subtitle"), element("p", keywords.join(" · ")));
@@ -302,7 +329,6 @@ function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, with
   meta.append(element("span", paper.paper_id));
   meta.append(element("span", `初始第 ${candidate.initial_rank} 位`));
 
-
   if (paper.abstract) content.append(element("p", paper.abstract, "paper-summary"));
 
   if (withDelta) {
@@ -341,7 +367,14 @@ function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, with
   return item;
 }
 
-let originalOrder = false;
+/* ---- 渲染：列表、对比与排序切换 ---- */
+
+/* 排序切换按钮的按下状态与 originalOrder 保持一致。 */
+function markOrder() {
+  byId("initial-order").setAttribute("aria-pressed", String(originalOrder));
+  byId("final-order").setAttribute("aria-pressed", String(!originalOrder));
+}
+
 function renderMainList(run) {
   const list = byId("paper-list");
   list.replaceChildren();
@@ -391,6 +424,8 @@ function setView(compare) {
   show("paper-list", !compare);
   show("compare-view", compare);
 }
+
+/* ---- 渲染：结果区与意图映射 ---- */
 
 function renderResults(run) {
   const awaiting = run.status === "awaiting_choice";
@@ -500,6 +535,8 @@ function render(run) {
   byId(awaiting ? "question" : "results-title").focus({preventScroll: true});
 }
 
+/* ---- 交互动作 ---- */
+
 async function search(event) {
   event?.preventDefault();
   if (busy || !config || !byId("search-form").reportValidity()) return;
@@ -562,6 +599,8 @@ function openGraph() {
   byId("graph-dialog").showModal();
 }
 
+/* ---- 事件绑定 ---- */
+
 byId("search-form").addEventListener("submit", search);
 byId("skip").addEventListener("click", () => currentRun && choose(currentRun.run_id, "skip"));
 byId("overview").addEventListener("click", () => currentRun && choose(currentRun.run_id, "overview"));
@@ -582,6 +621,18 @@ document.querySelectorAll("dialog .dialog-close").forEach(button =>
   button.addEventListener("click", event => event.target.closest("dialog").close()));
 document.querySelectorAll("dialog").forEach(dialog =>
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); }));
+for (const id of ["initial-order", "final-order"]) {
+  byId(id).addEventListener("click", () => {
+    originalOrder = id === "initial-order";
+    markOrder();
+    if (currentRun) renderMainList(currentRun);
+  });
+}
+byId("settings-open").addEventListener("click", () => byId("settings-dialog").showModal());
+/* 策略选择原配合顶栏 strategy-label 与折叠面板；改版后选择即关闭设置对话框。 */
+byId("method").addEventListener("change", event => event.target.closest("dialog")?.close());
+
+/* ---- 初始化：加载配置后启用检索 ---- */
 
 (async () => {
   try {
@@ -613,18 +664,3 @@ document.querySelectorAll("dialog").forEach(dialog =>
   }
 })();
 
-function markOrder() {
-  byId("initial-order").setAttribute("aria-pressed", String(originalOrder));
-  byId("final-order").setAttribute("aria-pressed", String(!originalOrder));
-}
-for (const id of ["initial-order", "final-order"]) {
-  byId(id).onclick = () => {
-    originalOrder = id === "initial-order";
-    markOrder();
-    if (currentRun) renderMainList(currentRun);
-  };
-}
-byId("method").addEventListener("change", event => {
-  byId("strategy-label").textContent = event.target.selectedOptions[0].text;
-  event.target.closest("details").open = false;
-});
