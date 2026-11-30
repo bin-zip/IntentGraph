@@ -11,6 +11,7 @@ const TRANSLATIONS = {
   "Which research goal matters most for your search?": "你更关注哪个研究目标？",
   "Which task are you trying to solve?": "你希望解决哪类任务？",
   "Which application would you like to focus on?": "你更关注哪个应用方向？",
+  "Which research direction is closest to what you are looking for?": "哪个研究方向最接近你要找的？",
   "Which objective would you like to focus on?": "你更关注哪一个目标？",
   "Reduce model storage": "减少模型存储占用",
   "Reduce inference latency": "降低推理延迟",
@@ -20,6 +21,36 @@ const TRANSLATIONS = {
 const translate = value => TRANSLATIONS[value] || value;
 /* B 方向词表的固定中文译名：本地翻译模型缺失或译得生硬时优先使用，不改变运行记录。 */
 const GLOSSARY = {
+  "bits back": "比特回传编码", "intermediate representations": "中间表示", "sequence tagging": "序列标注",
+  "translation evaluation": "翻译评测", "long text": "长文本", "nested named entity": "嵌套命名实体",
+  "commit message": "提交信息", "dialogue breakdowns": "对话中断", "instruction generation": "指令生成",
+  "policy text": "隐私政策文本", "automatic text summarization": "自动文本摘要", "time series": "时间序列",
+  "recognition rates": "识别率", "word segmentation": "分词", "global correspondence": "全局对应",
+  "fact-checked claims": "已核查声明", "debiasing techniques": "去偏方法", "comprehension tests": "阅读理解测验",
+  "base completion": "知识库补全", "time-aware": "时间感知", "logical rules": "逻辑规则",
+  "forward transfer": "前向迁移", "visual tokenization": "视觉分词", "retrieval-augmented": "检索增强",
+  "novelty detection": "新颖性检测", "causal reasoning": "因果推理", "chinese reading comprehension": "中文阅读理解",
+  "tracking challenge": "追踪评测挑战", "writing prompts": "写作提示", "learner corpora": "学习者语料",
+  "translation pair": "翻译语对", "quality estimation": "质量估计", "rhetorical roles": "修辞角色",
+  "dialogue history": "对话历史", "user profiles": "用户画像", "microblog post": "微博帖子",
+  "lexical conceptual structure": "词汇概念结构", "word similarity": "词语相似度", "static embeddings": "静态词向量",
+  "key information": "关键信息", "active retrieval": "主动检索", "hallucination detection": "幻觉检测",
+  "long input": "长输入", "bert compression": "BERT 压缩", "repository-level code": "仓库级代码",
+  "essay scoring": "作文评分", "self-supervised": "自监督", "neuro-symbolic": "神经符号",
+  "rich documents": "富格式文档", "bias calibration": "偏差校准",
+  "random fields": "随机场", "intermediate layer": "中间层", "code-mixed": "语码混合", "sentiment scores": "情感分数",
+  "posterior averaging": "后验平均", "ensemble distillation": "集成蒸馏", "adversarial text": "对抗文本",
+  "function approximation": "函数逼近", "modality-specific": "模态特定", "semantic analysis": "语义分析",
+  "combinatory categorial grammar": "组合范畴语法", "bias mitigation": "偏见缓解", "event role": "事件角色",
+  "word alignment": "词对齐", "statistical machine translation": "统计机器翻译", "sentence extraction": "句子抽取",
+  "entity ranking": "实体排序", "explicit mention-mention coreference modeling": "显式指称间共指建模",
+  "weakly supervised": "弱监督", "differential equations": "微分方程", "architecture selection": "结构选择",
+  "inverse problems": "逆问题", "sample quality": "样本质量", "long document": "长文档",
+  "generated stories": "生成的故事", "story ending": "故事结局", "event graph": "事件图",
+  "emotion database": "情感数据库", "massively multilingual": "大规模多语言", "search space": "搜索空间",
+  "personalized response generation": "个性化回复生成", "background knowledge": "背景知识",
+  "scientific articles": "科学文献", "paraphrase corpus": "复述语料", "multi-modal": "多模态",
+  "sub-word": "子词", "corpus mining": "语料挖掘", "weight pruning": "权重剪枝",
   "quantization": "量化", "pruning": "剪枝", "knowledge distillation": "知识蒸馏", "tensor decomposition": "张量分解",
   "sparse optimization": "稀疏优化", "low rank approximation": "低秩近似", "weight sharing": "权重共享",
   "differential privacy": "差分隐私", "secure aggregation": "安全聚合", "robust aggregation": "鲁棒聚合",
@@ -80,7 +111,37 @@ const GLOSSARY = {
   "recommender systems": "推荐系统", "search engines": "搜索引擎", "programming": "编程",
   "conditional random field": "条件随机场", "heterogeneous graph": "异构图", "hybrid retrieval": "混合检索",
   "bayesian optimization": "贝叶斯优化", "language agents": "语言智能体", "activation patching": "激活修补",
-  "contrastive pretraining": "对比预训练", "data distillation": "数据蒸馏", "prompt compression": "提示压缩"
+  "contrastive pretraining": "对比预训练", "data distillation": "数据蒸馏", "prompt compression": "提示压缩",
+  /* b-v3 常见的复现短语方向 */
+  "zero shot": "零样本", "few shot": "少样本", "low resource": "低资源", "cross lingual": "跨语言", "cross lingual transfer": "跨语言迁移",
+  "cross modal": "跨模态", "cross document": "跨文档", "multi hop": "多跳", "adversarial examples": "对抗样本",
+  "catastrophic forgetting": "灾难性遗忘", "math word problems": "数学应用题", "message passing": "消息传递",
+  "event arguments": "事件论元", "event triggers": "事件触发词", "event mentions": "事件提及", "event understanding": "事件理解",
+  "entity mentions": "实体提及", "entity boundary": "实体边界", "unseen entities": "未见实体", "error rate": "错误率",
+  "emotion recognition": "情感识别", "extractive summarization": "抽取式摘要", "fact verification": "事实验证",
+  "open domain question answering": "开放域问答", "long document question answering": "长文档问答", "knowledge base": "知识库",
+  "external knowledge": "外部知识", "information seeking": "信息寻求", "complex questions": "复杂问题",
+  "commonsense inference": "常识推断", "temporal knowledge graph": "时序知识图谱", "safety alignment": "安全对齐",
+  "alignment training": "对齐训练", "bias detection": "偏见检测", "decision making": "决策", "privacy preserving": "隐私保护",
+  "differentially private": "差分隐私", "dialogue policy": "对话策略", "dialogue context": "对话上下文",
+  "response generation": "回复生成", "empathetic response": "共情回复", "evaluation metric": "评价指标",
+  "automatic metric": "自动评价指标", "reference free": "无参考评价", "translation quality": "翻译质量",
+  "generation quality": "生成质量", "story evaluation": "故事评价", "story visualization": "故事可视化",
+  "multimodal hallucination": "多模态幻觉", "visually grounded": "视觉落地", "hard negative": "难负例",
+  "label representations": "标签表示", "word representations": "词表示", "embedding spaces": "嵌入空间",
+  "computational cost": "计算开销", "self attention": "自注意力", "multilingual bert": "多语言 BERT", "pos tagging": "词性标注",
+  "rating prediction": "评分预测", "public opinion": "舆情", "sentiment intensity": "情感强度", "hate speech": "仇恨言论",
+  "hateful content": "仇恨内容", "code snippets": "代码片段", "code switched": "语码转换", "asr transcripts": "语音识别转写",
+  "joint goal accuracy": "联合目标准确率", "salient content": "显著内容", "context compression": "上下文压缩",
+  "coherent topics": "连贯主题", "open ended": "开放式生成", "high fidelity": "高保真", "continuous space": "连续空间",
+  "generative approaches": "生成式方法", "chinese gec": "中文语法纠错",
+  "math word problem solver": "数学应用题求解", "numerical reasoning": "数值推理", "multi step reasoning": "多步推理",
+  "open domain": "开放域", "sentence embeddings": "句子嵌入", "negative samples": "负样本", "deception detection": "欺骗检测",
+  "emerging events": "新兴事件", "clinical notes": "临床记录", "entity recognition": "实体识别",
+  "dense passage retrieval": "稠密段落检索", "multi document summarization": "多文档摘要", "abstractive summarization": "生成式摘要",
+  "dialogue management": "对话管理", "dialogue acts": "对话行为", "argument extraction": "论元抽取", "entity typing": "实体类型标注",
+  "evaluation metrics": "评价指标", "human evaluation": "人工评价", "semantic textual similarity": "语义文本相似度",
+  "product reviews": "商品评论", "legal documents": "法律文书", "source code": "源代码"
 };
 /* 与后端 normalize_word 相同的简单词形归一，使 Fine-Tuning / fine tuning / Recommendations 命中同一译名。 */
 function glossaryKey(label) {
@@ -98,7 +159,10 @@ function optionLabel(option, run = currentRun) {
 }
 function optionIntent(option, run = currentRun) {
   const label = glossary(option.label) || run?.translation?.labels_zh?.[option.option_id];
-  return label ? `研究方向：${label}` : translate(option.intent_text || option.label);
+  if (label) return `研究方向：${label}`;
+  /* b-v3 在意图文本末尾重复一次方向名，用于加重该方向；界面上不重复显示。 */
+  const text = option.intent_text || option.label, repeat = `, ${option.label}`.toLowerCase();
+  return translate(text.toLowerCase().endsWith(repeat) ? text.slice(0, -repeat.length) : text);
 }
 
 /* 与后端 TF-IDF 重排相同的停用词口径，仅用于解释匹配概念，不参与排序。 */
@@ -182,6 +246,7 @@ const REASONS = [
   [/^The query specifies a focus and the pool supports no other clear distinction\.?/, () => "查询已经指定了研究重点，候选池中没有其他清晰可区分的方向。"],
   [/^Found (\d) literature-supported directions for (\w+)\.?/, (_, n, role) => `在候选论文中找到 ${n} 个有原文依据的「${roleName(role)}」方向。`],
   [/^ ?Ask score (\d+\.\d+), threshold (\d+\.\d+)\.?/, (_, score, threshold) => `提问价值 ${score}，阈值 ${threshold}。`],
+  [/^ ?Expected reciprocal-rank gain (-?\d+\.\d+), minimum (\d+\.\d+)\.?/, (_, gain, minimum) => `预期名次收益 ${gain}，门槛 ${minimum}。`],
   [/^ ?An eligible question is always asked by this policy\.?/, () => "当前策略在有有效选项时总是提问。"],
 ];
 function reasonText(reason) {
@@ -737,6 +802,7 @@ function renderMeter(container, run, insight, compact) {
   const verdict = element("span", asked ? "提问" : "不提问", `meter-verdict ${asked ? "ask" : "skip"}`);
   title.append(verdict);
   container.append(title);
+  if (scores.expected_gain !== undefined) return renderGainMeter(container, scores, insight, compact);
   const rows = [
     ["方向不确定性", scores.uncertainty, "候选论文在各方向上的分布越均匀，越难替你决定"],
     ["证据支持", scores.support, "最弱选项也有足够论文原文支撑"],
@@ -769,6 +835,48 @@ function renderMeter(container, run, insight, compact) {
     element("span", `${scores.ask_score.toFixed(3)} / 阈值 ${insight.threshold.toFixed(2)}`, "meter-value wide"));
   container.append(total);
   if (!compact) container.append(element("p", "提问价值 = 不确定性 × 证据支持 × √(前十变化 × 区分度)", "meter-note"));
+}
+
+/* b-v3：按「期望收益」决定问不问、问什么。把每篇相关候选都当作你可能要找的那篇，
+   预测你会选哪个选项，再用同一个重排器算出它的名次变化，取平均。 */
+function renderGainMeter(container, scores, insight, compact) {
+  const rows = [
+    ["预计能作答", scores.expected_answer_rate, "相关候选中，标题或摘要里出现某个选项的比例：这些论文的作者会知道选哪个"],
+    ["方向不确定性", scores.uncertainty, "候选论文在各方向上的分布越均匀，越难替你决定"],
+    ["证据支持", scores.support, "最弱选项也有足够论文原文支撑"],
+    ["前十变化", scores.estimated_top10_movement, "选择后前十名预计变化的幅度"],
+  ];
+  const list = element("div", undefined, "meter-rows");
+  for (const [label, value, hint] of rows) {
+    const row = element("div", undefined, "meter-row");
+    row.title = hint;
+    row.append(element("span", label, "meter-label"));
+    const track = element("span", undefined, "meter-track");
+    const fill = element("span", undefined, "meter-fill");
+    fill.style.width = `${Math.round(Math.max(0, Math.min(1, value || 0)) * 100)}%`;
+    track.append(fill);
+    row.append(track, element("span", label === "预计能作答" ? `${Math.round((value || 0) * 100)}%` : (value || 0).toFixed(2), "meter-value"));
+    list.append(row);
+  }
+  container.append(list);
+  const gain = scores.expected_gain, before = scores.expected_rr_before || 0;
+  const total = element("div", undefined, "meter-total");
+  const scale = Math.max(0.25, gain * 1.25, insight.threshold * 2);
+  const track = element("span", undefined, "meter-track big");
+  const fill = element("span", undefined, `meter-fill ${gain >= insight.threshold ? "pass" : "fail"}`);
+  fill.style.width = `${Math.max(0, Math.min(100, gain / scale * 100))}%`;
+  const mark = element("span", undefined, "meter-threshold");
+  mark.style.left = `${insight.threshold / scale * 100}%`;
+  mark.title = `门槛 ${insight.threshold.toFixed(3)}`;
+  track.append(fill, mark);
+  total.append(element("span", "预期收益", "meter-label strong"), track,
+    element("span", compact ? `+${gain.toFixed(3)} / 门槛 ${insight.threshold.toFixed(3)}` : `+${gain.toFixed(3)}`,
+      compact ? "meter-value wide" : "meter-value"));
+  container.append(total);
+  container.append(element("p", compact
+    ? `问完后，你要找的论文平均倒数名次预计 ${before.toFixed(2)} → ${(before + gain).toFixed(2)}`
+    : `预期收益 = 把每篇相关候选当作目标，预测你的选择并重排后，倒数名次的平均提升（${before.toFixed(2)} → ${(before + gain).toFixed(2)}；门槛 ${insight.threshold.toFixed(3)}）`,
+    "meter-note"));
 }
 
 /* 每个选项「选了会怎样」：同一重排器提前算出的前三名，并标出相对初始排序的升降。 */
@@ -1040,7 +1148,7 @@ function renderMapDetail(node) {
   tip.hidden = false;
 }
 
-const roleName = role => ({method: "研究方法", goal: "研究目标", task: "任务", application: "应用领域", partition: "数据划分"}[role] || "共享短语");
+const roleName = role => ({method: "研究方法", goal: "研究目标", task: "任务", application: "应用领域", partition: "数据划分", direction: "研究方向"}[role] || "共享短语");
 
 function renderLegend(run, insight) {
   const legend = document.getElementById("intent-map-legend");
