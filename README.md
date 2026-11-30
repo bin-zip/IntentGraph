@@ -71,8 +71,8 @@ intentgraph-framework/
 │   ├── retrieval.py      # A：本地 BM25 检索入口
 │   ├── evaluation.py     # A：固定池nDCG与成对汇总，已实现
 │   ├── clarification.py  # B：图谱与澄清决策入口
-│   └── reranking.py      # C：重排入口，待实现
-├── app/README.md          # C：页面与应用流程，待实现
+│   └── reranking.py      # C：重排入口，已实现
+├── app/README.md          # C：页面与应用流程，已实现
 ├── examples/flow.json     # 人工编写的模拟接口样例
 ├── scripts/verify_scaffold.py
 ├── data/README.md         # 数据区域约定
