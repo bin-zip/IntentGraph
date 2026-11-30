@@ -178,8 +178,7 @@ cd /home/binshen/projects/IntentGraph
 现有开发集为 10 条查询、300 个已完成人工标注的查询—论文对；初始排序平均固定池 nDCG@10 为 0.558723。联合流程已跑通一个案例，完整联合对照和独立测试结论尚未完成。
 
 - [应用与翻译详细说明](app/README.md)
-- [整体计划](PLAN.md) · [A 计划](PLAN_A.md) · [B 计划](PLAN_B.md) · [C 计划](PLAN_C.md)
 - [共享接口](docs/INTERFACES.md) · [澄清算法](docs/B_METHOD.md) · [评测工具](docs/A4_EVALUATION.md)
-- [首次联合验证](docs/INTEGRATION_2026-11-30.md) · [A 的 AI 使用记录](docs/AI_LOG_A.md)
+- [首次联合验证](docs/INTEGRATION_2026-11-30.md)
 
 团队：A 牛鹏斌（数据、检索与评测）、B 甘亭然（概念关联与澄清）、C 李佳慧（重排与界面）。协作开发从 `main` 建立短期分支，通过 Pull Request 审阅合并。论文数据、模型、人工标签和运行结果按 `.gitignore` 留在本地，跨电脑复现时另行交接。

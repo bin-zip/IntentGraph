@@ -24,7 +24,7 @@ def keys_match(value, contract):
 
 
 def main():
-    for name in ("README.md", "PLAN.md", "PLAN_A.md", "PLAN_B.md", "PLAN_C.md", "docs/INTERFACES.md"):
+    for name in ("README.md", "docs/INTERFACES.md"):
         require((ROOT / name).is_file(), f"Missing: {name}")
     for path in ROOT.rglob("*.py"):
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
