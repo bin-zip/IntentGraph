@@ -79,7 +79,18 @@ python app/server.py --papers data/processed/demo_corpus/papers.jsonl --acemap
 
 ## 4. 准备本地论文库（仅在线搜索可跳过）
 
-GitHub 中不包含论文数据、翻译模型、人工标签和运行结果。只拉取代码不会自动获得六万多篇论文。
+完整规范化论文库现已提供为 [GitHub Release 下载](https://github.com/bin-zip/IntentGraph/releases/tag/data-litsearch-v1)，不随 Git 克隆下载。翻译模型、人工标签和运行结果仍需单独准备。
+
+### 推荐：直接下载已准备好的全库
+
+下载 [intentgraph-litsearch-corpus-v1.zip](https://github.com/bin-zip/IntentGraph/releases/download/data-litsearch-v1/intentgraph-litsearch-corpus-v1.zip)（约 23.7 MB），放到项目根目录，执行：
+
+```bash
+python -m zipfile -e intentgraph-litsearch-corpus-v1.zip .
+python app/server.py --papers data/processed/demo_corpus/papers.jsonl --acemap
+```
+
+解压后包含 64,183 条论文记录、344,703 条引用关系及来源/校验说明，论文文件约 70 MB。数据为固定版本 LitSearch 的规范化标题、摘要和引用，不包含论文全文或人工评测标签。已有同名数据目录时先保留自己的文件，再解压。Release 中同时提供 `SHA256SUMS.txt` 校验下载文件。
 
 ### 方式 A：使用组员已准备好的论文文件
 
