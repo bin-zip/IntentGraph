@@ -77,6 +77,15 @@ class ExpectedGainTests(unittest.TestCase):
         full = Concept(tokens("word error rate"), {i: Mention("x", {}, 1.0) for i in range(3)})
         self.assertTrue(is_maximal(full, texts))
 
+    def test_chosen_direction_is_weighted_in_c_intent(self):
+        decision = decide(query("model compression"), ROWS)
+        self.assertTrue(decision["options"])
+        for option in decision["options"]:
+            self.assertTrue(option["intent_text"].lower().endswith(f", {option['label'].lower()}"))
+        v2 = Clarifier(profile="b-v2").decide(query("model compression"), ROWS)
+        for option in v2["options"]:
+            self.assertFalse(option["intent_text"].lower().endswith(f", {option['label'].lower()}"))
+
     def test_v2_decisions_are_unchanged_by_the_new_profile(self):
         v2 = Clarifier(profile="b-v2").decide(query("model compression"), ROWS)
         self.assertNotIn("expected_gain", v2["scores"])

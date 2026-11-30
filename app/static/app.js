@@ -129,7 +129,10 @@ function optionLabel(option, run = currentRun) {
 }
 function optionIntent(option, run = currentRun) {
   const label = glossary(option.label) || run?.translation?.labels_zh?.[option.option_id];
-  return label ? `研究方向：${label}` : translate(option.intent_text || option.label);
+  if (label) return `研究方向：${label}`;
+  /* b-v3 在意图文本末尾重复一次方向名，用于加重该方向；界面上不重复显示。 */
+  const text = option.intent_text || option.label, repeat = `, ${option.label}`.toLowerCase();
+  return translate(text.toLowerCase().endsWith(repeat) ? text.slice(0, -repeat.length) : text);
 }
 
 /* 与后端 TF-IDF 重排相同的停用词口径，仅用于解释匹配概念，不参与排序。 */

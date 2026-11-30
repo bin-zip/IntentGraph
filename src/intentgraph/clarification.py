@@ -30,6 +30,9 @@ EVPI_PRIOR = "topical"
 EVPI_MIN_GAIN = 0.005
 EVPI_MIN_QUALITY = 0.08
 EVPI_MIXED = True
+# B's answer model: a direction named in the target's title is recognised for sure,
+# one found only in its abstract half the time.
+EVPI_ABSTRACT_ANSWER = 0.5
 EVPI_MIN_PLAIN_SUPPORT = 3
 
 
@@ -223,8 +226,10 @@ def expected_gain(
         if weights[best] <= 0:
             continue
         rank = positions[best][row["paper"]["paper_id"]]
-        gain += prior[index] * (1 / rank - 1 / row["initial_rank"])
-        answered += prior[index]
+        # A phrase in the title is answered for sure; one only in the abstract less so.
+        sure = 1.0 if weights[best] == 1.0 else EVPI_ABSTRACT_ANSWER
+        gain += prior[index] * sure * (1 / rank - 1 / row["initial_rank"])
+        answered += prior[index] * sure
     return gain, answered, before
 
 
@@ -370,10 +375,13 @@ def render_options(
         if profile != "b-v1":
             label = display_case(label)
         evidence = [facet.concept.mentions[i].evidence for i in indices]
+        intent = f"{query['text'].strip()} — focus on {label}"
+        if profile == "b-v3":
+            # The chosen direction weighs twice the query words in C's intent vector.
+            intent += f", {label}"
         result.append({
             "option_id": f"direction-{number}", "label": label[0].upper() + label[1:],
-            "intent_text": f"{query['text'].strip()} — focus on {label}",
-            "evidence": evidence,
+            "intent_text": intent, "evidence": evidence,
         })
     return result
 
