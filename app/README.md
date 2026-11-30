@@ -6,7 +6,7 @@
 
 ## 启动本地样例
 
-应用仅依赖 Python 标准库，要求 Python 3.11 或以上，不下载模型、不调用外部服务。
+基础英文检索与模拟样例只需 Python 3.11 或以上的标准库。中英翻译需要额外安装本地模型，配置方法见下文；搜索过程中不调用外部翻译服务。
 
 在项目根目录执行：
 
@@ -22,7 +22,7 @@ python app/server.py --demo
 .\.venv\runtimes\cpython-3.11.15-windows-x86_64-none\python.exe app/server.py --demo
 ```
 
-点击“模糊需求”→查看论文依据→选择“降低推理延迟”。论文列表应由 C 的重排计算就地更新顺序，并可用“前后对比”视图并排检查初始与最终排序。重新选择“模糊需求”后，可分别验证跳过和全貌；另外有明确需求、空结果两个预设场景。
+点击“模糊需求”→查看论文依据→选择“降低推理延迟”。论文列表应由 C 的重排计算就地更新顺序，并可用“前后对比”视图并排检查初始与最终排序。重新选择“模糊需求”后，可验证“先看全貌”保留初始排序；另外有明确需求、空结果两个预设场景。
 
 模拟模式仅支持四个预设查询。输入其他文本会清楚报错，不能将固定选项冒充通用意图算法。实验策略菜单在模拟模式中仅用于检查交互路径，不能比较 B 的不同算法效果。
 
@@ -37,7 +37,7 @@ python app/server.py --demo
 | `static/` | 查询、选项原文、排名对比与下载界面 |
 | `tests/` | C 的行为与接口测试、可选浏览器检查 |
 
-运行记录写入 `results/c_runs/<run_id>.json`，包含公开查询、候选、原始与最终完整排列、决策、选择、代码内容哈希、配置版本、数据版本、状态及分阶段耗时。`user_wait` 从服务端产生问题到收到回答计时，含浏览器/网络等待，不冒充纯人类思考时间；`system_total` 只累加检索、决策和重排耗时，不含文件写入与网络。
+运行记录写入 `results/c_runs/<run_id>.json`，包含公开查询、候选、原始与最终完整排列、决策、选择、代码内容哈希、配置版本、数据版本、状态及分阶段耗时。`user_wait` 从服务端产生问题到收到回答计时，含浏览器/网络等待，不冒充纯人类思考时间；`system_total` 只累加翻译、检索、决策和重排耗时，不含文件写入与网络。
 
 下载运行记录可保存等待状态或失败状态；只有完成的真实固定池运行可以导出 A 的评测输入。单次导出不是完整实验汇总；多任务合并需按同一方法和池版本校验 query_id 唯一。
 
@@ -65,9 +65,36 @@ python app/server.py --pool PATH_TO_FROZEN_POOL
 
 `--papers` 使用 A 的检索实现建一次索引，每次搜索复用该实例。默认沿用 `bm25-v1`。安装 `requirements-retrieval.txt` 后可加 `--profile bm25-v2`，配置和日志会记录所选检索版本。固定池沿用生成时的检索配置。`--pool` 读取 A 的 `manifest.json` 和 `pools.jsonl`，核对完整状态、SHA-256、查询 ID、候选字段与唯一性，不重新检索、不修改候选。两个模式都调用 B 的 `decide`；占位或异常会明确报错，不自动退回模拟数据。
 
-真实论文库适配先使用英文查询。固定池模式只接受池中的原始查询，保留其 query_id。应用不读取 `data/evaluation/`；用户真实完整目标和人工标签应由独立评测流程管理。
+真实论文库支持英文查询；配置本地翻译后也支持中文输入。固定池模式只接受池中的原始查询，保留其 query_id。应用不读取 `data/evaluation/`；用户真实完整目标和人工标签应由独立评测流程管理。
 
 真实固定池完成运行后，“导出评测输入”提供 A4 格式的 method、真实 pools_sha256、query_id、status、asked 与 final_order，完整日志另存。没有 A 的真实候选池时不伪造池校验值。
+
+## 主题和本地中英翻译
+
+右上角“浅色主题 / 深色主题”按钮切换黑白主题，浏览器记住选择。中文查询先翻译为英文，再调用已有 A/B/C 流程；页面显示实际英文检索词，研究方向以中文和英文并列显示。选项依据、论文标题及摘要保留原文；译文只辅助阅读，不替换算法中的英文选项，也不改写评测标签。
+
+这台 WSL 的 `.venv` 已安装依赖，模型已下载到项目内。其他组员首次配置时，在项目根目录执行：
+
+```bash
+.venv/bin/python -m pip install -r requirements-translation.txt
+.venv/bin/python scripts/prepare_translation.py
+```
+
+若虚拟环境由 uv 创建且没有 pip，可用 `uv pip install --python .venv/bin/python -r requirements-translation.txt`。下载需联网；下载脚本复用已校验的压缩包，并保留中断的 `.part` 文件供重试。两个压缩包合计约 145 MB，解压后约 172 MB，均被 Git 忽略。无需 API Key，完成配置后在 CPU 上本地翻译，首次使用需要加载模型。
+
+在本机 WSL 启动完整论文库：
+
+```bash
+cd /home/binshen/projects/IntentGraph
+.venv/bin/python app/server.py \
+  --papers data/processed/litsearch_corpus/20261126T094214302110Z/papers.jsonl
+```
+
+若旧服务正在运行，先在原终端按 Ctrl+C，再执行上述命令。打开 `http://127.0.0.1:8765`，可试“语言模型压缩”或“我想找用知识蒸馏压缩大型语言模型的论文”。任意中文需求应使用 `--papers`；`--pool` 仍只接受与冻结查询匹配的英文译文，`--demo` 仍限于预设示例。
+
+翻译采用 [Argos 1.9 中英模型](https://github.com/argosopentech/argospm-index/blob/main/index.json)，以 CTranslate2 的 CPU int8 推理运行，并补充常见研究方向术语表。通用句子由模型翻译，不依赖固定示例；机器翻译对专有名词和不完整短语可能不准，可参考页面显示的译文改写查询。为避免静默截断，超过 256 个子词的翻译输入会提示缩短。缺少模型或翻译失败时，中文检索明确报错；方向翻译失败时保留英文选项并提示。
+
+日志新增 `input_text`（用户原始输入）、`translation`（译文、方向中文名称和模型版本）以及翻译耗时。核心 Query / Option 接口保持不变。模型来源、文件大小及固定 SHA256 保存在本地 `data/processed/translation_models/manifest.json`；校验值用于固定本次下载版本，不声称是官方发布的校验文件。
 
 ## 验证
 
@@ -88,7 +115,7 @@ git diff --check
 python app/tests/browser_check.py
 ```
 
-也可通过 `--browser PATH_TO_CHROMIUM` 使用已有 Chromium。脚本自动启动并关闭临时本机服务，验证实际点击、键盘选择、日志下载、跳过、全貌、旧选择、空结果、错误恢复和窄屏布局；截图与报告放在 `results/c_browser/`。
+也可通过 `--browser PATH_TO_CHROMIUM` 使用已有 Chromium。脚本自动启动并关闭临时本机服务，验证实际点击、键盘选择、日志下载、全貌、旧选择、空结果、错误恢复和窄屏布局；截图与报告放在 `results/c_browser/`。
 
 ## 尚待真实交接
 
@@ -96,3 +123,7 @@ python app/tests/browser_check.py
 - 真人试用、正式演示录屏与组员独立启动验收。
 - HPC 的访问方式尚未在这台机器验证。若在远程机器运行，可沿用只监听回环地址的设置并使用学校允许的端口转发；不会自动开公网监听。
 - 刷新页面或服务重启后需重新搜索；已写入的 JSON 日志保留。当前内存交互状态没有跨重启恢复。
+
+### 2026-11-30 翻译和主题验证
+
+WSL Python 3.11.16：64项核心测试及27项应用测试通过。Chrome浏览器检查了真实中文查询、双语方向、选择重排、两种主题及320/390px布局；模拟交互回归也通过，无JavaScript页面错误。详细截图与机器报告保存在本机 `results/translation_ui_check/`。这些检查验证功能可用性，不构成翻译质量或检索收益结论。

@@ -18,6 +18,14 @@ const TRANSLATIONS = {
   "Model compression for reducing inference latency": "面向降低推理延迟的模型压缩"
 };
 const translate = value => TRANSLATIONS[value] || value;
+function optionLabel(option, run = currentRun) {
+  const chinese = run?.translation?.labels_zh?.[option.option_id] || translate(option.label);
+  return chinese === option.label ? option.label : `${chinese}（${option.label}）`;
+}
+function optionIntent(option, run = currentRun) {
+  const label = run?.translation?.labels_zh?.[option.option_id];
+  return label ? `研究方向：${label}` : translate(option.intent_text || option.label);
+}
 
 /* 与后端 TF-IDF 重排相同的停用词口径，仅用于解释匹配概念，不参与排序。 */
 const RERANK_STOPWORDS = new Set("a an and are as at be by for from in is it of on or that the this to with".split(" "));
@@ -106,7 +114,7 @@ function statusLine(run) {
   }
   const option = selectedOption(run);
   if (option) {
-    return {badge: "", tone: "", text: `已按「${translate(option.label)}」重排`, note: "同一候选池内重排；仅使用标题、摘要与你确认的意图文本。"};
+    return {badge: "", tone: "", text: `已按「${optionLabel(option, run)}」重排`, note: "同一候选池内重排；仅使用标题、摘要与你确认的意图文本。"};
   }
   if (run.choice?.action === "skip") {
     return {badge: "已跳过", tone: "neutral", text: "用户选择跳过，保留原始排序", note: run.decision?.reason || ""};
@@ -125,7 +133,7 @@ function statusLine(run) {
 
 function intentText(run) {
   const option = selectedOption(run);
-  if (option) return translate(option.intent_text || option.label);
+  if (option) return optionIntent(option, run);
   if (run.choice?.action === "overview") return "了解整体研究方向";
   return run.query.text;
 }
@@ -144,7 +152,7 @@ function setBusy(value) {
   busy = value;
   byId("search-button").disabled = value || !config;
   byId("search-button-label").textContent = value ? "处理中…" : "开始检索";
-  document.querySelectorAll(".option-button, #skip, #overview, .example-button, #retry-query")
+  document.querySelectorAll(".option-button, #overview, .example-button, #retry-query")
     .forEach(node => { node.disabled = value; });
   byId("search-form").setAttribute("aria-busy", String(value));
 }
@@ -195,8 +203,8 @@ function renderClarification(run) {
     const button = element("button", undefined, "option-button");
     button.type = "button";
     const direction = element("div", undefined, "option-direction");
-    direction.append(element("strong", translate(option.label)));
-    if (option.intent_text) direction.append(element("span", translate(option.intent_text), "option-meta"));
+    direction.append(element("strong", optionLabel(option, run)));
+    if (option.intent_text) direction.append(element("span", optionIntent(option, run), "option-meta"));
     button.append(direction, element("span", "按此方向重排", "option-select-indicator"));
     button.addEventListener("click", () => choose(run.run_id, "select", option.option_id));
     card.append(button);
@@ -255,7 +263,7 @@ function buildDrawer(run, candidate) {
     for (const option of citing) {
       for (const evidence of option.evidence.filter(item => item.paper_id === paper.paper_id)) {
         const card = element("div", undefined, "quote-card");
-        card.append(element("span", `选项依据 · ${translate(option.label)}`));
+        card.append(element("span", `选项依据 · ${optionLabel(option, run)}`));
         card.append(element("blockquote", evidence.quote));
         drawer.append(card);
       }
@@ -296,7 +304,7 @@ function buildDrawer(run, candidate) {
     explanation.append(element("p", `原查询匹配词：${queryMatches.join("、") || "无"}`));
     const concepts = matchedConcepts(run, paper);
     if (option) {
-      explanation.append(element("p", `所选方向「${translate(option.label)}」的匹配词：${concepts.join("、") || "无"}`));
+      explanation.append(element("p", `所选方向「${optionLabel(option, run)}」的匹配词：${concepts.join("、") || "无"}`));
     }
     explanation.append(element("p", "重排比较同一批候选论文的文本相关性，系统给出的原文引用用于佐证澄清选项。"));
   } else {
@@ -421,7 +429,7 @@ function renderCompare(run) {
   fill("compare-final-list", run.final_order.length ? run.final_order : run.initial_order, true);
   const option = selectedOption(run);
   byId("final-label").textContent = option
-    ? `澄清后 · 按「${translate(option.label)}」重排`
+    ? `澄清后 · 按「${optionLabel(option, run)}」重排`
     : run.method === "no_ask_rerank" ? "澄清后 · 仅按原查询重排" : "澄清后 · 保留初始排序";
   byId("final-note").textContent = option || run.method === "no_ask_rerank"
     ? "同一候选池，名次变化已标明"
@@ -467,7 +475,7 @@ function renderResults(run) {
   const meta = byId("run-meta");
   meta.replaceChildren();
   const fields = [
-    ["查询", run.query.text], ["策略", run.method], ["状态", run.status],
+    ["用户输入", run.input_text || run.query.text], ["检索查询", run.query.text], ["策略", run.method], ["状态", run.status],
     ["澄清判断", run.decision?.reason || "未生成决策"],
     ["系统计算", `${run.timings_ms.system_total} ms`], ["用户等待", `${run.timings_ms.user_wait} ms`],
     ["数据版本", run.dataset_version], ["运行 ID", run.run_id]
@@ -514,8 +522,8 @@ function buildGraph(run) {
   for (const option of options) {
     const row = element("div", undefined, "relation-row");
     const intent = element("div", undefined, "relation-intent");
-    intent.append(element("h3", translate(option.label)));
-    if (option.intent_text) intent.append(element("p", translate(option.intent_text)));
+    intent.append(element("h3", optionLabel(option, run)));
+    if (option.intent_text) intent.append(element("p", optionIntent(option, run)));
     intent.append(element("p", `基于 ${optionPaperCount(option)} 篇相关论文`));
     row.append(intent, icon("arrow"));
     const papersList = element("ul", undefined, "relation-papers");
@@ -536,6 +544,12 @@ function render(run) {
   byId("final-order").disabled = originalOrder;
   markOrder();
   currentRun = run;
+  const translation = run.translation;
+  byId("translation-note").textContent = [
+    translation?.applied ? `已将中文转换为英文检索：${run.query.text}` : "",
+    translation?.warning ? `方向翻译暂不可用：${translation.warning}` : ""
+  ].filter(Boolean).join("；");
+  show("translation-note", !!byId("translation-note").textContent);
   const awaiting = run.status === "awaiting_choice";
   show("welcome", false);
   show("loading", false);
@@ -570,6 +584,7 @@ async function search(event) {
   byId("sidebar-graph-btn").disabled = true;
   document.body.classList.add("has-run");
   clearError();
+  show("translation-note", false);
   byId("options").replaceChildren();
   show("clarification", false);
   show("results", false);
@@ -623,10 +638,25 @@ function openGraph() {
   byId("graph-dialog").showModal();
 }
 
+/* ---- 主题 ---- */
+function setTheme(theme) {
+  const selected = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = selected;
+  const next = selected === "light" ? "深色主题" : "浅色主题";
+  byId("theme-toggle").textContent = next;
+  byId("theme-toggle").setAttribute("aria-label", `切换到${next}`);
+  document.querySelector('meta[name="theme-color"]').content = selected === "light" ? "#f6f7f9" : "#1d1e20";
+  try { localStorage.setItem("intentgraph-theme", selected); } catch (_) { /* Storage may be disabled. */ }
+}
+let savedTheme = "dark";
+try { savedTheme = localStorage.getItem("intentgraph-theme") || "dark"; } catch (_) { /* Keep default. */ }
+setTheme(savedTheme);
+byId("theme-toggle").addEventListener("click", () =>
+  setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"));
+
 /* ---- 事件绑定 ---- */
 
 byId("search-form").addEventListener("submit", search);
-byId("skip").addEventListener("click", () => currentRun && choose(currentRun.run_id, "skip"));
 byId("overview").addEventListener("click", () => currentRun && choose(currentRun.run_id, "overview"));
 byId("retry-query").addEventListener("click", focusQuery);
 byId("rail-search").addEventListener("click", focusQuery);

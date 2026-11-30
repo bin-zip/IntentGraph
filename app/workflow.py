@@ -11,6 +11,7 @@ from time import perf_counter
 from uuid import uuid4
 
 from intentgraph.reranking import CONFIG, rerank, validate_inputs, validate_option
+from app.translation import HAN, TranslationError
 
 METHODS = ("selective", "always_ask", "semantic_only", "no_ask", "no_ask_rerank")
 
@@ -49,14 +50,16 @@ def direct_decision(reason):
 
 
 class Workflow:
-    def __init__(self, backend, log_directory, *, ranker=rerank, clock=perf_counter, code_version="unknown"):
+    def __init__(self, backend, log_directory, *, ranker=rerank, clock=perf_counter, code_version="unknown", translator=None):
         self.backend = backend
+        self.translator = translator
         self.directory = Path(log_directory)
         self.ranker = ranker
         self.clock = clock
         self.code_version = code_version
         self.retrieval_profile = getattr(backend, "retrieval_profile", None)
-        versioned = {"reranker": CONFIG, "retrieval_profile": self.retrieval_profile}
+        versioned = {"reranker": CONFIG, "retrieval_profile": self.retrieval_profile,
+                     "translator": translator.version if translator else None}
         self.config_version = "c-app-v1-" + sha256(json.dumps(versioned, sort_keys=True).encode()).hexdigest()[:12]
         self.runs = {}
         self.wait_started = {}
@@ -93,7 +96,7 @@ class Workflow:
 
     def _finish(self, run):
         run["timings_ms"]["system_total"] = round(sum(run["timings_ms"].get(k, 0) for k in (
-            "retrieval", "decision", "reranking")), 3)
+            "retrieval", "decision", "reranking", "translation")), 3)
         run["updated_at"] = datetime.now(timezone.utc).isoformat()
         self._save(run)
         return deepcopy(run)
@@ -110,11 +113,25 @@ class Workflow:
                     previous["status"] = "cancelled"
                     previous["timings_ms"]["user_wait"] = round((self.clock() - self.wait_started.pop(previous_run_id)) * 1000, 3)
                     self._finish(previous)
-            query = self.backend.query(text.strip())
+            input_text = text.strip()
+            translation_ms = 0.0
+            search_text = input_text
+            if HAN.search(input_text):
+                if self.translator is None:
+                    raise TranslationError("中文查询需要启用本地翻译，请先安装翻译模型后重启服务。")
+                started = self.clock()
+                search_text = self.translator.to_english(input_text)
+                translation_ms = round((self.clock() - started) * 1000, 3)
+            query = self.backend.query(search_text)
             validate_inputs(query, [])
             run_id = uuid4().hex
             run = {
                 "schema_version": "0.1", "run_id": run_id, "query": deepcopy(query), "method": method,
+                "input_text": input_text, "translation": {
+                    "applied": search_text != input_text, "search_text": search_text,
+                    "engine": self.translator.version if self.translator else None,
+                    "labels_zh": {}, "warning": None,
+                },
                 "dataset_version": self.backend.dataset_version, "data_mode": self.backend.mode,
                 "synthetic": self.backend.mode == "synthetic", "code_version": self.code_version,
                 "config_version": self.config_version, "retrieval_profile": self.retrieval_profile,
@@ -122,7 +139,7 @@ class Workflow:
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "candidate_ids": [], "initial_order": [], "final_order": [], "candidates": [],
                 "decision": None, "choice": None, "ranking": None,
-                "timings_ms": {"retrieval": 0, "decision": 0, "reranking": 0, "user_wait": 0},
+                "timings_ms": {"retrieval": 0, "decision": 0, "reranking": 0, "user_wait": 0, "translation": translation_ms},
                 "status": "running", "error": None,
             }
             self.runs[run_id] = run
@@ -147,6 +164,14 @@ class Workflow:
                         deepcopy(query), deepcopy(candidates), method))
                     validate_decision(decision, candidates)
                     run["decision"] = deepcopy(decision)
+                    if self.translator and decision["ask"]:
+                        started = self.clock()
+                        try:
+                            run["translation"]["labels_zh"] = self.translator.labels(decision)
+                        except TranslationError as error:
+                            run["translation"]["warning"] = str(error)
+                        finally:
+                            run["timings_ms"]["translation"] += round((self.clock() - started) * 1000, 3)
                     if decision["ask"]:
                         run["status"] = "awaiting_choice"
                         self.wait_started[run_id] = self.clock()

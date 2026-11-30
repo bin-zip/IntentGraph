@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from app.backends import FixtureBackend, ModuleBackend
 from app.workflow import METHODS, StateError, Workflow
+from app.translation import LocalTranslator
 from intentgraph.retrieval import PROFILES
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
@@ -74,6 +75,7 @@ def make_server(workflow, address=("127.0.0.1", 8765)):
                     return self._send(200, {"mode": backend.mode, "label": backend.label,
                         "dataset_version": backend.dataset_version, "examples": backend.examples,
                         "retrieval_profile": workflow.retrieval_profile,
+                        "translation_ready": bool(workflow.translator and workflow.translator.ready),
                         "methods": list(METHODS), "evaluation_export": bool(backend.pools_sha256)})
                 if path == "/api/health":
                     return self._send(200, {"status": "ok", "mode": workflow.backend.mode})
@@ -148,7 +150,7 @@ def main():
     try:
         backend = FixtureBackend(ROOT / "examples" / "flow.json") if args.demo else ModuleBackend(
             papers=args.papers, pool=args.pool, limit=args.limit, profile=args.profile)
-        workflow = Workflow(backend, args.logs, code_version=source_version())
+        workflow = Workflow(backend, args.logs, code_version=source_version(), translator=LocalTranslator())
         server = make_server(workflow, ("127.0.0.1", args.port))
     except (OSError, ValueError, KeyError, ImportError) as error:
         parser.exit(1, f"启动失败：{error}\n")

@@ -46,6 +46,7 @@
     <div class="container topbar-inner">
       <a class="brand" href="/" aria-label="IntentGraph 首页"><span class="brand-section">Paper search</span><span class="brand-subtitle">IntentGraph</span></a>
       <span id="mode-badge" class="mode-badge" hidden></span>
+      <button id="theme-toggle" class="header-button" type="button" aria-label="切换到浅色主题">浅色主题</button>
     </div>
   </header>
 
@@ -54,10 +55,11 @@
       <div class="hero-intro"><h1>Straight to the source</h1><p>从研究问题出发，找到有依据的论文。</p></div>
       <form id="search-form" class="search-card">
         <div class="search-field">
-          <input id="query" aria-label="研究问题" name="query" maxlength="2000" required autocomplete="off" placeholder="输入英文主题、论文标题或研究问题…">
+          <input id="query" aria-label="研究问题" name="query" maxlength="2000" required autocomplete="off" placeholder="输入中文或英文研究问题…">
           <button id="filter-open" class="filter-toggle" type="button" aria-haspopup="dialog" aria-label="筛选结果" disabled><svg class="icon" aria-hidden="true"><use href="#icon-sliders"/></svg><span>筛选</span></button>
           <button id="search-button" class="search-submit" type="submit" disabled><span id="search-button-label" class="sr-only">开始检索</span><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
         </div>
+        <p id="translation-note" class="translation-note" role="status" hidden></p>
         <div class="examples-row"><div id="examples" class="example-list" aria-label="可用示例"></div></div>
       </form>
     </div>
@@ -96,7 +98,6 @@
             <p id="choice-progress" role="status" hidden>正在根据你的选择重排…</p>
             <span class="footer-note">还没确定方向？</span>
             <button id="overview" class="button secondary" type="button">先看全貌</button>
-            <button id="skip" class="button quiet" type="button">跳过，直接看结果</button>
           </div>
         </section>
       </aside>
@@ -229,8 +230,8 @@
       <button class="icon-button dialog-close" type="button" aria-label="关闭使用指南"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
     </div>
     <ol class="help-steps">
-      <li><strong>输入研究问题</strong><p>使用英文主题或论文标题检索。系统根据候选论文判断是否值得追问；有合适选项时，会在结果上方出现一次澄清。</p></li>
-      <li><strong>最多确认一次方向</strong><p>每个选项标注「基于几篇相关论文」，可展开代表论文与原文片段。「跳过」和「先看全貌」都会保留初始排序。</p></li>
+      <li><strong>输入研究问题</strong><p>支持中英文研究问题；中文会先翻译为英文，页面显示实际检索词。系统根据候选论文判断是否值得追问；有合适选项时，会在结果上方出现一次澄清。</p></li>
+      <li><strong>最多确认一次方向</strong><p>每个选项标注「基于几篇相关论文」，可展开代表论文与原文片段。如果暂不确定方向，可选择「先看全貌」保留初始排序。</p></li>
       <li><strong>切换对比，核查依据</strong><p>用「前后对比」视图并排查看澄清前后的排序；点击论文的「查看依据」展开原文片段与名次变化说明。</p></li>
     </ol>
     <p id="help-mode" class="help-note">正在读取数据模式…</p>

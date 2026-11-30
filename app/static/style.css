@@ -498,3 +498,40 @@ body:not(.has-run) .search-hero { padding-bottom: min(11.5vh, 137px); }
   .brand-section { display: none; }
   .mode-badge { white-space: nowrap; }
 }
+
+/* 用户选择的浅色主题；深色为默认，选择由浏览器保存。 */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #20242b;
+  --muted: #4b5563;
+  --faint: #606c7b;
+  --line: #d9dee5;
+  --line-strong: #aeb8c5;
+  --accent: #175eaa;
+  --accent-ink: #164c83;
+  --accent-soft: #e8f1fc;
+  --notice: #78520e;
+  --notice-bg: #fff4d7;
+  --up: #216b38;
+  --up-bg: #e6f4eb;
+  --down: #a12f23;
+  --down-bg: #fdece9;
+}
+#theme-toggle { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+:root[data-theme="light"] .search-field,
+:root[data-theme="light"] .paper-inline-drawer,
+:root[data-theme="light"] .relation-paper,
+:root[data-theme="light"] .clarification-heading,
+:root[data-theme="light"] .clarification-footer,
+:root[data-theme="light"] .system-chip.neutral,
+:root[data-theme="light"] #navigation-dialog { background: var(--surface); }
+:root[data-theme="light"] #order-tabs button[aria-pressed="true"],
+:root[data-theme="light"] .results-tools .view-toggle button[aria-pressed="true"],
+:root[data-theme="light"] .paper-inspect-btn,
+:root[data-theme="light"] #navigation-dialog nav > :hover { background: var(--accent-soft); }
+:root[data-theme="light"] .paper-inspect-btn[aria-expanded="true"] { background: #d4e5fa; }
+:root[data-theme="light"] ::selection { background: #c7dfff; color: var(--ink); }
+
+.translation-note { margin: 12px 8px 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }

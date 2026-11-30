@@ -1,4 +1,4 @@
-"""Optional real-browser checks. App itself has no third-party dependencies."""
+"""Optional real-browser checks. Translation models are not needed for this synthetic check."""
 
 import argparse
 import json
@@ -40,6 +40,14 @@ def main():
             page.goto(address)
             expect(page.get_by_role("button", name="开始检索", exact=True)).to_be_enabled()
             expect(page.locator("#examples [data-example-label='模糊需求']")).to_be_visible()
+            page.locator("#theme-toggle").click()
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            page.reload()
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            expect(page.get_by_role("button", name="开始检索", exact=True)).to_be_enabled()
+            page.locator("#theme-toggle").click()
+            expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+            checks.append("light/dark theme selection survives reload")
             page.screenshot(path=str(args.output / "desktop-start.png"), full_page=True)
 
             # Ambiguous query: clarification card AND initial candidate list visible together
@@ -113,16 +121,15 @@ def main():
             page.screenshot(path=str(args.output / "mobile-result.png"), full_page=True)
             checks.append("320px / 390px responsive layout without horizontal overflow")
 
-            # Skip and overview keep original order
+            # Overview is the single UI action for keeping the original order.
             page.set_viewport_size({"width": 1280, "height": 960})
-            for label in ("跳过，直接看结果", "先看全貌"):
-                page.locator("#query").fill("Research on model compression")
-                page.get_by_role("button", name="开始检索", exact=True).click()
-                expect(page.locator("#clarification")).to_be_visible()
-                page.locator("#clarification").get_by_role("button", name=label, exact=True).click()
-                expect(page.locator("#clarification")).to_be_hidden()
-                expect(page.locator("#paper-list .paper-title").first).to_contain_text("compact model storage")
-            checks.append("skip and overview keep original order")
+            page.locator("#query").fill("Research on model compression")
+            page.get_by_role("button", name="开始检索", exact=True).click()
+            expect(page.locator("#clarification")).to_be_visible()
+            page.locator("#clarification").get_by_role("button", name="先看全貌", exact=True).click()
+            expect(page.locator("#clarification")).to_be_hidden()
+            expect(page.locator("#paper-list .paper-title").first).to_contain_text("compact model storage")
+            checks.append("overview keeps original order")
 
             # New query cancels old choice; clear demand has no forced question
             page.locator("#query").fill("Research on model compression")
