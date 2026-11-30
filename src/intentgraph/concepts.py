@@ -113,8 +113,8 @@ GENERIC_HEADS = {
 }
 # Background fields of the whole computer-science corpus, not a direction.
 V2_EXCLUDED = {"natural language processing"}
-PROFILES = ("b-v1", "b-v2")
-DEFAULT_PROFILE = "b-v2"
+PROFILES = ("b-v1", "b-v2", "b-v3")
+DEFAULT_PROFILE = "b-v3"
 
 
 def role_vocabulary(profile: str) -> dict[str, tuple[str, ...]]:

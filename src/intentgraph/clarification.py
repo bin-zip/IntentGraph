@@ -1,5 +1,6 @@
 """Evidence-backed facets and one-turn clarification policies."""
 
+from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
 from math import isfinite, log, log2, sqrt
@@ -9,6 +10,7 @@ from typing import Mapping, Sequence
 from .concepts import DEFAULT_PROFILE, PROFILES, Concept, contains, cosine, extract_concepts, neighbor_matrix
 from .concepts import text_vectors, tokens, vector, weighted
 from .contracts import Candidate, Decision, Option, Query
+from .reranking import rerank
 from .text_processing import QUERY_BOILERPLATE, STOPWORDS
 
 QUESTIONS = {
@@ -17,10 +19,58 @@ QUESTIONS = {
     "goal": "Which research goal matters most for your search?",
     "task": "Which task are you trying to solve?",
     "application": "Which application would you like to focus on?",
+    "direction": "Which research direction is closest to what you are looking for?",
 }
 POLICIES = {"selective", "always_ask", "semantic_only", "semantic_always_ask"}
 MAX_EVIDENCE_PAPERS = 3
 MIN_RELATIVE_TOPIC_SIMILARITY = 0.5
+# b-v3: expected value of the answer (EVPI-style one-step lookahead).
+EVPI_SHORTLIST = 14
+EVPI_PRIOR = "topical"
+EVPI_MIN_GAIN = 0.005
+EVPI_MIN_QUALITY = 0.08
+EVPI_MIXED = True
+EVPI_MIN_PLAIN_SUPPORT = 3
+
+
+GENERIC_MODIFIERS = set("""
+real world trade off high low quality fine grained large small scale long short term wide range end
+open source human like level based aware driven oriented free better good strong simple general
+specific multi single first second further future recent current key main
+""".split())
+EDGE_WORDS = {"multiple", "among", "across", "several", "within", "various", "many", "different", "tuned", "trained"}
+
+
+def is_maximal(concept: Concept, texts: list[tuple[str, ...]]) -> bool:
+    """False when the phrase is mostly a prefix of one longer term ("word error" → rate)."""
+    key, size = concept.key, len(concept.key)
+    following = Counter()
+    total = 0
+    for index in concept.mentions:
+        words = texts[index]
+        for i in range(len(words) - size + 1):
+            if words[i:i + size] == key:
+                total += 1
+                if i + size < len(words):
+                    following[words[i + size]] += 1
+    return not total or not following or following.most_common(1)[0][1] / total < 0.5
+
+
+def plain_direction(concept, query_terms, query_content, topical, size, texts) -> bool:
+    """An untyped shared phrase that may still name a direction (b-v3 only)."""
+    from .insight import FILLER
+
+    edges = {concept.key[0], concept.key[-1]}
+    if set(concept.key) <= GENERIC_MODIFIERS or edges & (STOPWORDS | EDGE_WORDS) or not is_maximal(concept, texts):
+        return False
+    support = topical.intersection(concept.mentions)
+    if len(concept.key) < 2 or len(support) < EVPI_MIN_PLAIN_SUPPORT or len(concept.mentions) > 0.8 * size:
+        return False
+    if set(concept.key) & FILLER or contains(query_terms, concept.key) or set(concept.key) <= set(query_terms):
+        return False
+    if query_content and query_content <= set(concept.key):
+        return False
+    return all(word.isalpha() for word in concept.key) and any(len(word) > 3 for word in concept.key)
 
 
 @dataclass
@@ -141,6 +191,39 @@ def score_question(facets: tuple[Facet, ...], document_weights: list[float]) -> 
     }
 
 
+def expected_gain(
+    query: Query, candidates: list[Candidate], facets: tuple[Facet, ...], options: list[Option],
+    prior: list[float], cache: dict,
+) -> tuple[float, float, float]:
+    """Expected reciprocal-rank gain of asking, the expected answer rate, and the
+    expected reciprocal rank of the target without asking.
+
+    One-step lookahead: for every candidate as a possible target, B predicts
+    the answer from its own evidence (the option whose phrase that paper
+    mentions most strongly; none means the user keeps the overview), asks C
+    how the chosen option would rerank the pool, and weighs the change in the
+    target's reciprocal rank by the prior over targets.
+    """
+    positions = []
+    for facet, option in zip(facets, options):
+        key = option["intent_text"]
+        if key not in cache:
+            cache[key] = {row["paper_id"]: rank for rank, row in enumerate(rerank(query, candidates, option), 1)}
+        positions.append(cache[key])
+    gain = answered = 0.0
+    before = sum(p / row["initial_rank"] for p, row in zip(prior, candidates))
+    for index, row in enumerate(candidates):
+        weights = [facet.concept.mentions[index].weight if index in facet.concept.mentions else 0.0
+                   for facet in facets]
+        best = max(range(len(facets)), key=lambda k: weights[k])
+        if weights[best] <= 0:
+            continue
+        rank = positions[best][row["paper"]["paper_id"]]
+        gain += prior[index] * (1 / rank - 1 / row["initial_rank"])
+        answered += prior[index]
+    return gain, answered, before
+
+
 def analyze(
     query: Query, candidates: list[Candidate], *, use_graph: bool = True,
     embeddings: Mapping[str, Sequence[float]] | None = None, profile: str = DEFAULT_PROFILE,
@@ -177,11 +260,18 @@ def analyze(
     query_terms = tokens(query["text"])
     query_content = set(query_vector)
 
-    by_role: dict[str, list[Facet]] = {role: [] for role in QUESTIONS}
+    by_role: dict[str, list[Facet]] = {role: [] for role in QUESTIONS if role != "direction"}
     specified_roles = set()
     scopes = []
+    mixed: list[Facet] = []
+    paper_tokens = [tokens(row["paper"]["title"] + " . " + row["paper"]["abstract"]) for row in candidates]
     for concept in concepts:
         if not concept.roles:
+            if profile == "b-v3" and EVPI_MIXED and plain_direction(
+                    concept, query_terms, query_content, topical_papers, len(candidates), paper_tokens):
+                facet = make_facet(concept, neighbors, relevance, document_weights, topical_papers)
+                if facet.quality >= EVPI_MIN_QUALITY:
+                    mixed.append(facet)
             continue
         role = concept.roles.most_common(1)[0][0]
         support = topical_papers.intersection(concept.mentions)
@@ -201,34 +291,55 @@ def analyze(
         if set(concept.key) <= set(query_terms) or query_content <= set(concept.key):
             continue
         facet = make_facet(concept, neighbors, relevance, document_weights, topical_papers)
-        if facet.quality >= 0.18:
+        if facet.quality >= (EVPI_MIN_QUALITY if profile == "b-v3" else 0.18):
             by_role[role].append(facet)
+            mixed.append(facet)
 
     best = Clarification("", [], {}, "No two contrastive directions with sufficient paper evidence.")
     best_value = 0.0
     # A new distinction in a constrained query needs representative papers
     # within that scope. Mentions outside it cannot justify another question.
     scope = set.intersection(*scopes) if scopes else None
-    for role, facets in by_role.items():
+    evpi = profile == "b-v3"
+    if evpi:
+        if EVPI_PRIOR == "weighted":
+            prior = document_weights
+        elif EVPI_PRIOR == "topical":
+            prior = [(i in topical_papers) / len(topical_papers) for i in ranks]
+        else:
+            prior = [1 / len(candidates)] * len(candidates)
+        cache: dict = {}
+    groups = list(by_role.items())
+    if evpi and EVPI_MIXED:
+        groups.append(("direction", [f for f in mixed if not (f.concept.roles and f.concept.roles.most_common(1)[0][0] in specified_roles)]))
+    for role, facets in groups:
         if role in specified_roles:
             continue
-        shortlist = sorted(facets, key=lambda f: (-f.quality, f.concept.key))[:8]
+        shortlist = sorted(facets, key=lambda f: (-f.quality, f.concept.key))[:EVPI_SHORTLIST if evpi else 8]
         for count in (2, 3):
             for options in combinations(shortlist, count):
                 if not all(distinct(a, b) for a, b in combinations(options, 2)):
                     continue
+                if evpi and len({"".join(f.concept.key) for f in options}) < count:
+                    continue  # spelling variants: "pre training" / "pretraining"
                 reps = representative_indices(options, scope)
                 if reps is None:
                     continue
                 scores = score_question(options, document_weights)
-                # On close scores, prefer two choices and the more strongly
-                # supported question over one with an extra marginal option.
-                value = scores["ask_score"] - 0.015 * (count - 2)
+                if evpi:
+                    rendered = render_options(query, options, reps, profile)
+                    gain, answered, before = expected_gain(query, candidates, options, rendered, prior, cache)
+                    scores.update(expected_gain=gain, expected_answer_rate=answered, expected_rr_before=before)
+                    value = gain - 0.001 * (count - 2)
+                else:
+                    # On close scores, prefer two choices and the more strongly
+                    # supported question over one with an extra marginal option.
+                    value = scores["ask_score"] - 0.015 * (count - 2)
                 if value <= best_value:
                     continue
                 best_value = value
                 best = Clarification(
-                    QUESTIONS[role], render_options(query, options, reps, profile), scores,
+                    QUESTIONS[role], rendered if evpi else render_options(query, options, reps, profile), scores,
                     f"Found {count} literature-supported directions for {role}.",
                 )
     if not best.options and specified_roles:
@@ -269,11 +380,14 @@ def apply_policy(proposal: Clarification, policy: str, threshold: float) -> Deci
     if not isfinite(threshold) or not 0.0 <= threshold <= 1.0:
         raise ValueError("threshold must be within [0, 1]")
     ungated = policy in {"always_ask", "semantic_always_ask"}
-    ask = bool(proposal.options) and (ungated or proposal.scores["ask_score"] >= threshold)
+    gain = proposal.scores.get("expected_gain")
+    passes = (gain if gain is not None else proposal.scores.get("ask_score", 0)) >= threshold
+    ask = bool(proposal.options) and (ungated or passes)
     reason = proposal.reason
     if proposal.options:
         reason += " An eligible question is always asked by this policy." if ungated else (
-            f" Ask score {proposal.scores['ask_score']:.3f}, threshold {threshold:.3f}."
+            f" Expected reciprocal-rank gain {gain:.4f}, minimum {threshold:.4f}." if gain is not None
+            else f" Ask score {proposal.scores['ask_score']:.3f}, threshold {threshold:.3f}."
         )
     return {
         "ask": ask, "question": proposal.question if ask else "",
@@ -282,11 +396,23 @@ def apply_policy(proposal: Clarification, policy: str, threshold: float) -> Deci
     }
 
 
+ASK_THRESHOLD = 0.13
+
+
+def default_threshold(profile: str) -> float:
+    """b-v1/b-v2 gate on the ask score; b-v3 gates on the expected gain."""
+    return EVPI_MIN_GAIN if profile == "b-v3" else ASK_THRESHOLD
+
+
 @dataclass(frozen=True)
 class Clarifier:
-    threshold: float = 0.13
+    threshold: float | None = None
     embeddings: Mapping[str, Sequence[float]] | None = None
     profile: str = DEFAULT_PROFILE
+
+    def __post_init__(self):
+        if self.threshold is None:
+            object.__setattr__(self, "threshold", default_threshold(self.profile))
 
     def decide(self, query: Query, candidates: list[Candidate], policy: str = "selective") -> Decision:
         if policy not in POLICIES:

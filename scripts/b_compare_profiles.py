@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from intentgraph.clarification import DEFAULT, analyze  # noqa: E402
+from intentgraph.clarification import ASK_THRESHOLD, analyze  # noqa: E402
 from intentgraph.retrieval import configure_retrieval  # noqa: E402
 
 QUERIES = (
@@ -42,7 +42,7 @@ def main():
         cells = []
         for profile in ("b-v1", "b-v2"):
             proposal = analyze(query, candidates, profile=profile)
-            ask = bool(proposal.options) and proposal.scores["ask_score"] >= DEFAULT.threshold
+            ask = bool(proposal.options) and proposal.scores["ask_score"] >= ASK_THRESHOLD
             asked[profile] += ask
             cells.append(" / ".join(option["label"] for option in proposal.options) if ask else "（不提问）")
         print(f"| {text} | {cells[0]} | {cells[1]} |")

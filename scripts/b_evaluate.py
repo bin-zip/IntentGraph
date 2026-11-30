@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from intentgraph import evaluation, reranking
-from intentgraph.clarification import DEFAULT, analyze, apply_policy
+from intentgraph.clarification import DEFAULT, analyze, apply_policy, default_threshold
 from intentgraph.concepts import PROFILES, cosine, text_vectors, vector, weighted
 from intentgraph.task_prep import load_frozen_pool
 from intentgraph.llm_clarification import (
@@ -68,7 +68,7 @@ def proposals(args):
             raise ValueError("choose --threshold or --calibration")
         threshold = calibration["selected"]["threshold"]
     else:
-        threshold = DEFAULT.threshold if args.threshold is None else args.threshold
+        threshold = default_threshold(profile) if args.threshold is None else args.threshold
     cases = []
     for case in source["cases"]:
         query, candidates = case["query"], case["candidates"]
@@ -190,7 +190,9 @@ def score_case(case, report, judgment, rerank, ndcg):
             "ndcg_at_10": quality, "option_ndcg_at_10": possible,
             "oracle_ndcg_at_10": max((x for x in possible.values() if x is not None), default=None),
             "decision_ms": arm["decision_ms"], "rerank_ms": rerank_ms,
-            "ask_score": decision["scores"].get("ask_score") if decision["options"] else None,
+            # The score the policy gates on: the ask score (b-v1/b-v2) or the expected gain (b-v3).
+            "ask_score": decision["scores"].get("expected_gain", decision["scores"].get("ask_score"))
+            if decision["options"] else None,
         }
     return {"query_id": query["query_id"], "group_id": judgment["group_id"],
             "task_type": judgment["task_type"], "candidate_ids": initial, "methods": scores}
