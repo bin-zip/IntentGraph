@@ -18,6 +18,7 @@ QUESTIONS = {
     "application": "Which application would you like to focus on?",
 }
 POLICIES = {"selective", "always_ask", "semantic_only", "semantic_always_ask"}
+MAX_EVIDENCE_PAPERS = 3
 
 
 @dataclass
@@ -83,7 +84,9 @@ def distinct(left: Facet, right: Facet) -> bool:
     return shared / union <= 0.6 and top_distance(left.ranking, right.ranking) >= 0.10
 
 
-def representative_indices(facets: tuple[Facet, ...], scope: set[int] | None) -> tuple[int, ...] | None:
+def representative_indices(
+    facets: tuple[Facet, ...], scope: set[int] | None,
+) -> list[list[int]] | None:
     preferences = []
     for facet in facets:
         alternatives = [other for other in facets if other is not facet]
@@ -94,9 +97,9 @@ def representative_indices(facets: tuple[Facet, ...], scope: set[int] | None) ->
         ]
         if not eligible:
             return None
-        best = max(eligible, key=lambda i: (facet.direct[i], facet.affinity[i], -i))
-        preferences.append(best)
-    return tuple(preferences)
+        eligible.sort(key=lambda i: (-facet.direct[i], -facet.affinity[i], i))
+        preferences.append(eligible[:MAX_EVIDENCE_PAPERS])
+    return preferences
 
 
 def make_facet(
@@ -216,14 +219,13 @@ def analyze(
 
 
 def render_options(
-    query: Query, facets: tuple[Facet, ...], reps: tuple[int, ...],
+    query: Query, facets: tuple[Facet, ...], reps: list[list[int]],
 ) -> list[Option]:
     result = []
-    for number, (facet, index) in enumerate(zip(facets, reps), 1):
-        mention = facet.concept.mentions[index]
+    for number, (facet, indices) in enumerate(zip(facets, reps), 1):
         label = facet.concept.label
         label = re.sub(r"\s+", " ", label).strip()
-        evidence = [mention.evidence]
+        evidence = [facet.concept.mentions[i].evidence for i in indices]
         result.append({
             "option_id": f"direction-{number}", "label": label[0].upper() + label[1:],
             "intent_text": f"{query['text'].strip()} — focus on {label}",
