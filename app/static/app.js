@@ -104,7 +104,14 @@ const GLOSSARY = {
   "hateful content": "仇恨内容", "code snippets": "代码片段", "code switched": "语码转换", "asr transcripts": "语音识别转写",
   "joint goal accuracy": "联合目标准确率", "salient content": "显著内容", "context compression": "上下文压缩",
   "coherent topics": "连贯主题", "open ended": "开放式生成", "high fidelity": "高保真", "continuous space": "连续空间",
-  "generative approaches": "生成式方法", "chinese gec": "中文语法纠错"
+  "generative approaches": "生成式方法", "chinese gec": "中文语法纠错",
+  "math word problem solver": "数学应用题求解", "numerical reasoning": "数值推理", "multi step reasoning": "多步推理",
+  "open domain": "开放域", "sentence embeddings": "句子嵌入", "negative samples": "负样本", "deception detection": "欺骗检测",
+  "emerging events": "新兴事件", "clinical notes": "临床记录", "entity recognition": "实体识别",
+  "dense passage retrieval": "稠密段落检索", "multi document summarization": "多文档摘要", "abstractive summarization": "生成式摘要",
+  "dialogue management": "对话管理", "dialogue acts": "对话行为", "argument extraction": "论元抽取", "entity typing": "实体类型标注",
+  "evaluation metrics": "评价指标", "human evaluation": "人工评价", "semantic textual similarity": "语义文本相似度",
+  "product reviews": "商品评论", "legal documents": "法律文书", "source code": "源代码"
 };
 /* 与后端 normalize_word 相同的简单词形归一，使 Fine-Tuning / fine tuning / Recommendations 命中同一译名。 */
 function glossaryKey(label) {
