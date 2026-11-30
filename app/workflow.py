@@ -55,6 +55,9 @@ class Workflow:
         self.ranker = ranker
         self.clock = clock
         self.code_version = code_version
+        self.retrieval_profile = getattr(backend, "retrieval_profile", None)
+        versioned = {"reranker": CONFIG, "retrieval_profile": self.retrieval_profile}
+        self.config_version = "c-app-v1-" + sha256(json.dumps(versioned, sort_keys=True).encode()).hexdigest()[:12]
         self.runs = {}
         self.wait_started = {}
         self.lock = RLock()
@@ -114,7 +117,7 @@ class Workflow:
                 "schema_version": "0.1", "run_id": run_id, "query": deepcopy(query), "method": method,
                 "dataset_version": self.backend.dataset_version, "data_mode": self.backend.mode,
                 "synthetic": self.backend.mode == "synthetic", "code_version": self.code_version,
-                "config_version": "c-app-v1-" + sha256(json.dumps(CONFIG, sort_keys=True).encode()).hexdigest()[:12],
+                "config_version": self.config_version, "retrieval_profile": self.retrieval_profile,
                 "reranker_config": dict(CONFIG), "pools_sha256": self.backend.pools_sha256,
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "candidate_ids": [], "initial_order": [], "final_order": [], "candidates": [],

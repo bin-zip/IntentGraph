@@ -210,6 +210,19 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError): ModuleBackend(pool=folder)
 
 
+    def test_two_live_backends_keep_their_own_corpus(self):
+        folders = [Path(self.temp.name) / name for name in ("one.jsonl", "two.jsonl")]
+        for path, pid in zip(folders, ("one", "two")):
+            paper = {"paper_id": pid, "title": "model compression", "abstract": "", "source": "test"}
+            path.write_text(json.dumps(paper) + "\n", encoding="utf-8")
+        first, second = (ModuleBackend(papers=folder) for folder in folders)
+        q = first.query("compression")
+        self.assertEqual(first.retrieve(q)[0]["paper"]["paper_id"], "one")
+        self.assertEqual(second.retrieve(q)[0]["paper"]["paper_id"], "two")
+        run = Workflow(first, Path(self.temp.name) / "live-logs").begin("compression", "no_ask")
+        self.assertEqual(run["retrieval_profile"], "bm25-v1")
+
+
 class HttpTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=TEST_TEMP)

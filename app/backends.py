@@ -14,6 +14,7 @@ class FixtureBackend:
     """Only replay named interface scenarios. Never simulate general retrieval."""
     mode = "synthetic"
     pools_sha256 = None
+    retrieval_profile = None
     label = "模拟开发样例 · 论文、问题与初始分数均为人工构造"
 
     def __init__(self, path):
@@ -48,12 +49,15 @@ class FixtureBackend:
 
 class ModuleBackend:
     """Read only public inputs. No evaluation labels or hidden user goals."""
-    def __init__(self, *, papers=None, pool=None, limit=30):
+    def __init__(self, *, papers=None, pool=None, limit=30, profile=None):
         from intentgraph.clarification import decide
         self._decide = decide
         self.limit = limit
         self.pools_sha256 = None
+        self.retrieval_profile = None
         if pool is not None:
+            if profile is not None:
+                raise ValueError("固定候选池保留生成时的检索配置。")
             directory = Path(pool)
             manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
             raw = (directory / "pools.jsonl").read_bytes()
@@ -75,6 +79,7 @@ class ModuleBackend:
             self.mode = "frozen_pool"
             self.label = "真实固定候选池 · 候选来自缓存，澄清与重排实时计算"
             self.pools_sha256 = digest
+            self.retrieval_profile = manifest.get("config", {}).get("version")
             self.dataset_version = "frozen-pool-" + digest
             self.examples = [{"label": row["query"]["query_id"], "text": row["query"]["text"]} for row in rows]
         else:
@@ -82,10 +87,11 @@ class ModuleBackend:
             configure = getattr(retrieval, "configure_retrieval", None)
             if configure is None:
                 raise ValueError("当前分支仍是 A 的接口占位。请先由小组同步 A/B 实现；本地试用请加 --demo。")
-            index = configure(papers)
-            self._retrieve = retrieval.retrieve
+            index = configure(papers, profile=profile or "bm25-v1")
+            self._retrieve = index.retrieve
+            self.retrieval_profile = index.config["version"]
             self.mode = "local_corpus"
-            self.label = "本地真实论文库 · 在已加载语料中检索"
+            self.label = f"本地真实论文库 · {self.retrieval_profile}"
             self.dataset_version = "corpus-" + index.corpus_sha256
             self.examples = [
                 {"label": "强化学习", "text": "reinforcement learning"},

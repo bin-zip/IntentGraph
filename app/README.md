@@ -63,7 +63,7 @@ python app/server.py --papers PATH_TO_PAPERS.jsonl
 python app/server.py --pool PATH_TO_FROZEN_POOL
 ```
 
-`--papers` 显式调用 A 的 `configure_retrieval` 建一次索引，再调用 `retrieve`；需 A 实现已存在。`--pool` 读取 A 的 `manifest.json` 和 `pools.jsonl`，核对完整状态、SHA-256、查询 ID、候选字段与唯一性，不重新检索、不修改候选。两个模式都调用 B 的 `decide`；占位或异常会明确报错，不自动退回模拟数据。
+`--papers` 使用 A 的检索实现建一次索引，每次搜索复用该实例。默认沿用 `bm25-v1`。安装 `requirements-retrieval.txt` 后可加 `--profile bm25-v2`，配置和日志会记录所选检索版本。固定池沿用生成时的检索配置。`--pool` 读取 A 的 `manifest.json` 和 `pools.jsonl`，核对完整状态、SHA-256、查询 ID、候选字段与唯一性，不重新检索、不修改候选。两个模式都调用 B 的 `decide`；占位或异常会明确报错，不自动退回模拟数据。
 
 真实论文库适配先使用英文查询。固定池模式只接受池中的原始查询，保留其 query_id。应用不读取 `data/evaluation/`；用户真实完整目标和人工标签应由独立评测流程管理。
 

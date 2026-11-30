@@ -28,22 +28,14 @@ def ndcg_at_k(ranking: list[str], relevance: dict[str, int], k: int = 10) -> flo
     return dcg([relevance[pid] for pid in ranking]) / ideal if ideal else None
 
 
-def evaluate(pools, labels, runs, k=10):
-    """Compare one method to initial order, on exactly the same scorable queries.
-
-    labels: query_id, paper_id (or existing review paper object), grade.
-    runs: query_id, status (success/error/empty), asked (bool or None), final_order.
-    A missing run is counted, not silently dropped. Malformed input raises.
-    """
-    if type(k) is not int or k < 1:
-        raise ValueError("k must be a positive integer")
-    pool_map = {p["query"]["query_id"]: p for p in pools}
+def index_pool_grades(pools, labels):
+    """Validate pool identity and index grades without assigning missing values."""
     _ids([p["query"]["query_id"] for p in pools])
-    initial = {qid: [c["paper"]["paper_id"] for c in pool["candidates"]]
-               for qid, pool in pool_map.items()}
+    initial = {pool["query"]["query_id"]: [c["paper"]["paper_id"] for c in pool["candidates"]]
+               for pool in pools}
     for ids in initial.values():
         _ids(ids)
-    grades = {qid: {} for qid in pool_map}
+    grades = {qid: {} for qid in initial}
     for label in labels:
         qid = label["query_id"]
         pid = label.get("paper_id", label.get("paper", {}).get("paper_id"))
@@ -60,6 +52,19 @@ def evaluate(pools, labels, runs, k=10):
         if cross is not None and (type(cross) is not int or cross not in (0, 1, 2) or cross != grade):
             raise ValueError("Unresolved cross-review disagreement")
         grades[qid][pid] = grade
+    return initial, grades
+
+
+def evaluate(pools, labels, runs, k=10):
+    """Compare one method to initial order, on exactly the same scorable queries.
+
+    labels: query_id, paper_id (or existing review paper object), grade.
+    runs: query_id, status (success/error/empty), asked (bool or None), final_order.
+    A missing run is counted, not silently dropped. Malformed input raises.
+    """
+    if type(k) is not int or k < 1:
+        raise ValueError("k must be a positive integer")
+    initial, grades = index_pool_grades(pools, labels)
     run_map = {}
     for run in runs:
         qid = run["query_id"]

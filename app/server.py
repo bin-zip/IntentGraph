@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from app.backends import FixtureBackend, ModuleBackend
 from app.workflow import METHODS, StateError, Workflow
+from intentgraph.retrieval import PROFILES
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
@@ -72,6 +73,7 @@ def make_server(workflow, address=("127.0.0.1", 8765)):
                     backend = workflow.backend
                     return self._send(200, {"mode": backend.mode, "label": backend.label,
                         "dataset_version": backend.dataset_version, "examples": backend.examples,
+                        "retrieval_profile": workflow.retrieval_profile,
                         "methods": list(METHODS), "evaluation_export": bool(backend.pools_sha256)})
                 if path == "/api/health":
                     return self._send(200, {"status": "ok", "mode": workflow.backend.mode})
@@ -136,16 +138,19 @@ def main():
     source.add_argument("--pool", type=Path, help="A's frozen pool directory; requires B implementation")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--limit", type=int, default=30)
+    parser.add_argument("--profile", choices=PROFILES, help="BM25 profile for --papers only")
     parser.add_argument("--logs", type=Path, default=ROOT / "results" / "c_runs")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535 or not 1 <= args.limit <= 100:
         parser.error("port must be 1–65535 and limit must be 1–100")
+    if args.profile and not args.papers:
+        parser.error("--profile requires --papers")
     try:
         backend = FixtureBackend(ROOT / "examples" / "flow.json") if args.demo else ModuleBackend(
-            papers=args.papers, pool=args.pool, limit=args.limit)
+            papers=args.papers, pool=args.pool, limit=args.limit, profile=args.profile)
         workflow = Workflow(backend, args.logs, code_version=source_version())
         server = make_server(workflow, ("127.0.0.1", args.port))
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, ImportError) as error:
         parser.exit(1, f"启动失败：{error}\n")
     print(f"IntentGraph: http://127.0.0.1:{args.port}", flush=True)
     print(backend.label, flush=True)

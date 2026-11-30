@@ -45,6 +45,23 @@ python scripts/b_embed.py --cases data/processed/b-cases.json --model-cache data
 - `score` 接收独立评测 JSON，其中 `proposals_sha256` 绑定实际选项，`split` 取 `development` 或 `test`，正式的 `evidence_class` 为 `human`。`cases` 按 query ID 映射到 `group_id`、`task_type`（明确需求为 `clear`）、`relevance`（paper ID 到等级）和 `choices`（方法到 `Choice`）。程序调用 C 的重排器和 A 的指标，逐个重放选项并记录事后最优诊断值。`--proxy` 运行词法重排与评分代理。
 - 用 `calibrate --scored <开发分数> --question-cost <单次交互代价> --output <冻结配置>` 得到阈值扫描和选中配置。测试的 `propose --calibration` 和 `score --calibration` 使用同一文件，程序核对哈希并检查主题划分。
 
+## 使用 A 的固定池做联合对照
+
+固定池目录包含 `manifest.json` 和 `pools.jsonl`。先生成问题与选项，然后把 `review.json` 和各查询的预定目标交给回答者，保留方法映射文件供评分使用。从评阅文件中填写 `judgment.choice`，其中 `action` 为 `select`、`skip` 或 `overview`，仅在选择时填写当前 `option_id`。把文件、人工标签和输出留在本地。
+
+~~~bash
+python scripts/b_evaluate.py propose --pool "$POOL" --output "$RUN/proposals.json"
+python scripts/b_evaluate.py review --pool "$POOL" --proposals "$RUN/proposals.json" \
+  --output "$RUN/review.json" --method-map "$RUN/method-map.json"
+python scripts/b_evaluate.py assemble-judgments --pool "$POOL" --proposals "$RUN/proposals.json" \
+  --labels "$LABELS" --reviewed "$RUN/reviewed.json" --method-map "$RUN/method-map.json" \
+  --response-source human --output "$RUN/judgments.json"
+python scripts/b_evaluate.py score --pool "$POOL" --proposals "$RUN/proposals.json" \
+  --judgments "$RUN/judgments.json" --output "$RUN/scores.json"
+~~~
+
+`LABELS` 指向经裁决后的人类 0/1/2 分标注文件。使用模型模拟作答时填写 `--response-source model-simulation`，报告保留来源。提供 `--tasks` 可保留小组的主题分组和已确认的用户类型。不同候选池、缺标或旧选项会被拒绝。优先比较 `no_ask`、`semantic_only` 与 `selective` 的成对 nDCG@10、提问与实际选择次数，再用原查询重排与始终问定位收益来源。
+
 ## 前期开发结果
 
 10 条查询覆盖 3 个主题，其中 9 条可评分。6 条明确需求均直接返回。图谱策略提问 2 次，平均固定池内 nDCG@10 为 0.836，直接检索为 0.647，关闭共享概念权重为 0.725。加入 MiniLM 得到相同汇总分数。默认阈值与始终问的行为相同。这批结果采用探索性相关性判断、脚本回答和词法重排代理。
