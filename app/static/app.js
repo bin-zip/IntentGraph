@@ -77,7 +77,10 @@ const GLOSSARY = {
   "low resource languages": "低资源语言", "scientific discovery": "科学发现", "customer service": "客户服务",
   "cybersecurity": "网络安全", "climate": "气候", "law": "法律", "medicine": "医学", "drug discovery": "药物发现",
   "electronic health records": "电子病历", "smart contracts": "智能合约", "internet of things": "物联网",
-  "recommender systems": "推荐系统", "search engines": "搜索引擎", "programming": "编程"
+  "recommender systems": "推荐系统", "search engines": "搜索引擎", "programming": "编程",
+  "conditional random field": "条件随机场", "heterogeneous graph": "异构图", "hybrid retrieval": "混合检索",
+  "bayesian optimization": "贝叶斯优化", "language agents": "语言智能体", "activation patching": "激活修补",
+  "contrastive pretraining": "对比预训练", "data distillation": "数据蒸馏", "prompt compression": "提示压缩"
 };
 /* 与后端 normalize_word 相同的简单词形归一，使 Fine-Tuning / fine tuning / Recommendations 命中同一译名。 */
 function glossaryKey(label) {

@@ -26,15 +26,16 @@ python app/server.py --papers data/processed/demo_corpus/papers.jsonl   # 本地
 - **选项是 LLM 生成的吗？** 默认不是。选项来自候选论文的短语和一份可审查的方向词表（b-v2），每个选项至少有一条原文引文。另有可选的 LLM 对照臂（`llm_direct`、`graph_llm`），见 [B 方法](B_METHOD.md)。
 - **分数代表检索质量吗？** 不代表。仪表上的数值是提问决策用的启发式估计，正式质量需要用 A4 的人工标签评测。
 
-## 备用查询（ACL 论文测试库上会提问）
+## 备用查询（项目全库 64,183 篇上会提问）
 
 | 查询 | b-v2 给出的方向 |
 | --- | --- |
-| information extraction | 事件抽取 / 关系抽取 |
-| model compression | 量化 / 剪枝 |
-| prompt learning | 小样本学习 / 对比学习 |
-| retrieval augmented generation | 问答 / 代码生成 |
-| machine translation | 领域自适应 / 鲁棒性 |
-| text summarization | 校准 / 不确定性估计 |
+| information extraction | 关系抽取 / 事件抽取 |
+| language model compression | 剪枝 / 知识蒸馏 |
+| prompt learning | 对比学习 / 小样本学习 |
+| adversarial attacks on NLP models | 对抗训练 / 数据增强 |
+| named entity recognition | 监督学习 / 条件随机场 |
+| question answering | 临床 / 生物医学 |
+| data augmentation | 命名实体识别 / 文本分类 |
 
-项目全库的语料和 ACL 测试库不同，实际选项以现场运行结果为准。
+注意：`model compression` 在全库上问的是“鲁棒性 / 公平性”（这批候选多在讨论压缩的副作用），想演示“剪枝 vs 蒸馏”请用 `language model compression`。代码或语料版本变化后选项可能不同，演示前请实际跑一遍。

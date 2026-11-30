@@ -228,7 +228,7 @@ def analyze(
                     continue
                 best_value = value
                 best = Clarification(
-                    QUESTIONS[role], render_options(query, options, reps), scores,
+                    QUESTIONS[role], render_options(query, options, reps, profile), scores,
                     f"Found {count} literature-supported directions for {role}.",
                 )
     if not best.options and specified_roles:
@@ -236,13 +236,24 @@ def analyze(
     return best
 
 
+def display_case(label: str) -> str:
+    """Soften labels copied from all-caps titles; short words stay as acronyms."""
+    if not label.isupper() or len(label) <= 5:
+        return label
+    small = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "via"}
+    return re.sub(r"[^\W\d_]+", lambda m: m.group() if len(m.group()) <= 3 and m.group().casefold() not in small
+                  else m.group().capitalize(), label)
+
+
 def render_options(
-    query: Query, facets: tuple[Facet, ...], reps: list[list[int]],
+    query: Query, facets: tuple[Facet, ...], reps: list[list[int]], profile: str = "b-v1",
 ) -> list[Option]:
     result = []
     for number, (facet, indices) in enumerate(zip(facets, reps), 1):
         label = facet.concept.label
         label = re.sub(r"\s+", " ", label).strip()
+        if profile != "b-v1":
+            label = display_case(label)
         evidence = [facet.concept.mentions[i].evidence for i in indices]
         result.append({
             "option_id": f"direction-{number}", "label": label[0].upper() + label[1:],

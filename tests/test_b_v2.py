@@ -71,6 +71,13 @@ class ProfileTests(unittest.TestCase):
         self.assertTrue(decision["ask"])
         self.assertEqual({o["label"] for o in decision["options"]}, {"Relation extraction", "Event extraction"})
 
+    def test_all_caps_title_labels_are_softened_in_v2(self):
+        from intentgraph.clarification import display_case
+        self.assertEqual(display_case("IN-CONTEXT LEARNING"), "In-Context Learning")
+        self.assertEqual(display_case("LLM AGENTS"), "LLM Agents")
+        self.assertEqual(display_case("Fine-tuning"), "Fine-tuning")
+        self.assertEqual(display_case("NLP"), "NLP")
+
     def test_unknown_profile_is_an_error(self):
         with self.assertRaisesRegex(ValueError, "unknown B profile"):
             analyze(query("x"), [], profile="b-v0")
