@@ -21,6 +21,19 @@ const TRANSLATIONS = {
 const translate = value => TRANSLATIONS[value] || value;
 /* B 方向词表的固定中文译名：本地翻译模型缺失或译得生硬时优先使用，不改变运行记录。 */
 const GLOSSARY = {
+  "random fields": "随机场", "intermediate layer": "中间层", "code-mixed": "语码混合", "sentiment scores": "情感分数",
+  "posterior averaging": "后验平均", "ensemble distillation": "集成蒸馏", "adversarial text": "对抗文本",
+  "function approximation": "函数逼近", "modality-specific": "模态特定", "semantic analysis": "语义分析",
+  "combinatory categorial grammar": "组合范畴语法", "bias mitigation": "偏见缓解", "event role": "事件角色",
+  "word alignment": "词对齐", "statistical machine translation": "统计机器翻译", "sentence extraction": "句子抽取",
+  "entity ranking": "实体排序", "explicit mention-mention coreference modeling": "显式指称间共指建模",
+  "weakly supervised": "弱监督", "differential equations": "微分方程", "architecture selection": "结构选择",
+  "inverse problems": "逆问题", "sample quality": "样本质量", "long document": "长文档",
+  "generated stories": "生成的故事", "story ending": "故事结局", "event graph": "事件图",
+  "emotion database": "情感数据库", "massively multilingual": "大规模多语言", "search space": "搜索空间",
+  "personalized response generation": "个性化回复生成", "background knowledge": "背景知识",
+  "scientific articles": "科学文献", "paraphrase corpus": "复述语料", "multi-modal": "多模态",
+  "sub-word": "子词", "corpus mining": "语料挖掘", "weight pruning": "权重剪枝",
   "quantization": "量化", "pruning": "剪枝", "knowledge distillation": "知识蒸馏", "tensor decomposition": "张量分解",
   "sparse optimization": "稀疏优化", "low rank approximation": "低秩近似", "weight sharing": "权重共享",
   "differential privacy": "差分隐私", "secure aggregation": "安全聚合", "robust aggregation": "鲁棒聚合",

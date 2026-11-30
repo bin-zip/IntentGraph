@@ -58,7 +58,8 @@ EXTRA_QUERIES = (
 
 def make_option(number, query, label, evidence):
     return {"option_id": f"o{number}", "label": label,
-            "intent_text": f"{query['text'].strip()} — focus on {label}", "evidence": [evidence]}
+            # Same intent template as b-v3, so the comparison differs only in what is asked.
+            "intent_text": f"{query['text'].strip()} — focus on {label}, {label}", "evidence": [evidence]}
 
 
 def concept_options(query, concepts, chosen):
