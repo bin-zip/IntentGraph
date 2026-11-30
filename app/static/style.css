@@ -535,3 +535,7 @@ body:not(.has-run) .search-hero { padding-bottom: min(11.5vh, 137px); }
 :root[data-theme="light"] ::selection { background: #c7dfff; color: var(--ink); }
 
 .translation-note { margin: 12px 8px 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+.source-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 8px 0; color: var(--muted); font-size: 13px; }
+.source-controls select { max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 7px; padding: 7px 10px; }
+#source-note { overflow-wrap: anywhere; }

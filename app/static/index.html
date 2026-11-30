@@ -59,6 +59,12 @@
           <button id="filter-open" class="filter-toggle" type="button" aria-haspopup="dialog" aria-label="筛选结果" disabled><svg class="icon" aria-hidden="true"><use href="#icon-sliders"/></svg><span>筛选</span></button>
           <button id="search-button" class="search-submit" type="submit" disabled><span id="search-button-label" class="sr-only">开始检索</span><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
         </div>
+        <div id="source-controls" class="source-controls" hidden>
+          <label for="search-source">论文来源</label>
+          <select id="search-source" aria-label="论文来源" disabled></select>
+          <span id="source-note"></span>
+        </div>
+        <p id="result-source" class="translation-note" role="status" hidden></p>
         <p id="translation-note" class="translation-note" role="status" hidden></p>
         <div class="examples-row"><div id="examples" class="example-list" aria-label="可用示例"></div></div>
       </form>

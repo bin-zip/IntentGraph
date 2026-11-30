@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from app.backends import FixtureBackend, ModuleBackend
+from app.acemap import AcemapBackend
 from app.workflow import METHODS, StateError, Workflow
 from app.translation import LocalTranslator
 from intentgraph.retrieval import PROFILES
@@ -75,6 +76,8 @@ def make_server(workflow, address=("127.0.0.1", 8765)):
                     return self._send(200, {"mode": backend.mode, "label": backend.label,
                         "dataset_version": backend.dataset_version, "examples": backend.examples,
                         "retrieval_profile": workflow.retrieval_profile,
+                        "sources": [{"id": item.mode, "label": item.label, "examples": item.examples}
+                                    for item in workflow.backends.values()],
                         "translation_ready": bool(workflow.translator and workflow.translator.ready),
                         "methods": list(METHODS), "evaluation_export": bool(backend.pools_sha256)})
                 if path == "/api/health":
@@ -109,12 +112,12 @@ def make_server(workflow, address=("127.0.0.1", 8765)):
                     raise ValueError("请求必须是 JSON 对象。")
                 path = urlsplit(self.path).path
                 if path == "/api/search":
-                    if set(body) - {"text", "method", "previous_run_id"}:
+                    if set(body) - {"text", "method", "previous_run_id", "source"}:
                         raise ValueError("请求包含未约定字段。")
                     previous = body.get("previous_run_id")
                     if previous is not None and not isinstance(previous, str):
                         raise ValueError("previous_run_id 必须是字符串。")
-                    result = workflow.begin(body.get("text"), body.get("method", "selective"), previous)
+                    result = workflow.begin(body.get("text"), body.get("method", "selective"), previous, source=body.get("source"))
                 elif path == "/api/choice":
                     if set(body) - {"run_id", "action", "option_id"} or not isinstance(body.get("run_id"), str):
                         raise ValueError("无效的交互请求。")
@@ -134,10 +137,11 @@ def make_server(workflow, address=("127.0.0.1", 8765)):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group(required=False)
     source.add_argument("--demo", action="store_true", help="explicit synthetic interface samples")
     source.add_argument("--papers", type=Path, help="A's normalized papers.jsonl; requires agreed A/B implementation")
     source.add_argument("--pool", type=Path, help="A's frozen pool directory; requires B implementation")
+    parser.add_argument("--acemap", action="store_true", help="enable online Acemap search, optionally alongside --papers")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--limit", type=int, default=30)
     parser.add_argument("--profile", choices=PROFILES, help="BM25 profile for --papers only")
@@ -145,12 +149,19 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.port <= 65535 or not 1 <= args.limit <= 100:
         parser.error("port must be 1–65535 and limit must be 1–100")
+    if not (args.demo or args.papers or args.pool or args.acemap):
+        parser.error("choose --demo, --papers, --pool, or --acemap")
+    if args.acemap and (args.demo or args.pool):
+        parser.error("--acemap may be used alone or with --papers")
     if args.profile and not args.papers:
         parser.error("--profile requires --papers")
     try:
-        backend = FixtureBackend(ROOT / "examples" / "flow.json") if args.demo else ModuleBackend(
-            papers=args.papers, pool=args.pool, limit=args.limit, profile=args.profile)
-        workflow = Workflow(backend, args.logs, code_version=source_version(), translator=LocalTranslator())
+        online = AcemapBackend(args.limit) if args.acemap else None
+        backend = (FixtureBackend(ROOT / "examples" / "flow.json") if args.demo else
+                   ModuleBackend(papers=args.papers, pool=args.pool, limit=args.limit, profile=args.profile)
+                   if args.papers or args.pool else online)
+        workflow = Workflow(backend, args.logs, code_version=source_version(), translator=LocalTranslator(),
+                            online_backend=online)
         server = make_server(workflow, ("127.0.0.1", args.port))
     except (OSError, ValueError, KeyError, ImportError) as error:
         parser.exit(1, f"启动失败：{error}\n")

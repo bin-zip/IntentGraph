@@ -152,7 +152,7 @@ function setBusy(value) {
   busy = value;
   byId("search-button").disabled = value || !config;
   byId("search-button-label").textContent = value ? "处理中…" : "开始检索";
-  document.querySelectorAll(".option-button, #overview, .example-button, #retry-query")
+  document.querySelectorAll(".option-button, #overview, .example-button, #retry-query, #search-source")
     .forEach(node => { node.disabled = value; });
   byId("search-form").setAttribute("aria-busy", String(value));
 }
@@ -468,7 +468,7 @@ function renderResults(run) {
   byId("download-log").hidden = awaiting;
   byId("download-log").href = `/api/log/${run.run_id}`;
   byId("download-log-label").textContent = run.synthetic ? "模拟运行日志" : "运行日志";
-  byId("download-evaluation").hidden = awaiting || !config.evaluation_export || !["success", "error", "empty"].includes(run.status);
+  byId("download-evaluation").hidden = awaiting || !run.pools_sha256 || !["success", "error", "empty"].includes(run.status);
   byId("download-evaluation").href = `/api/evaluation/${run.run_id}`;
   show("run-details", !awaiting);
 
@@ -478,7 +478,7 @@ function renderResults(run) {
     ["用户输入", run.input_text || run.query.text], ["检索查询", run.query.text], ["策略", run.method], ["状态", run.status],
     ["澄清判断", run.decision?.reason || "未生成决策"],
     ["系统计算", `${run.timings_ms.system_total} ms`], ["用户等待", `${run.timings_ms.user_wait} ms`],
-    ["数据版本", run.dataset_version], ["运行 ID", run.run_id]
+    ["论文来源", sourceName(run.data_mode)], ["数据版本", run.dataset_version], ["运行 ID", run.run_id]
   ];
   fields.forEach(([term, value]) => { meta.append(element("dt", term), element("dd", value)); });
 
@@ -544,6 +544,10 @@ function render(run) {
   byId("final-order").disabled = originalOrder;
   markOrder();
   currentRun = run;
+  byId("result-source").textContent = `本轮来源：${sourceName(run.data_mode)}` +
+    (run.data_mode === "acemap" ? `；在线返回 ${run.candidate_ids.length} 篇候选，${run.retrieval_metadata?.missing_abstracts || 0} 篇未提供摘要。` : "");
+  show("result-source", true);
+  updateModeBadge(run.data_mode);
   const translation = run.translation;
   byId("translation-note").textContent = [
     translation?.applied ? `已将中文转换为英文检索：${run.query.text}` : "",
@@ -585,6 +589,7 @@ async function search(event) {
   document.body.classList.add("has-run");
   clearError();
   show("translation-note", false);
+  show("result-source", false);
   byId("options").replaceChildren();
   show("clarification", false);
   show("results", false);
@@ -595,7 +600,7 @@ async function search(event) {
   show("loading", true);
   setBusy(true);
   try {
-    const run = await post("/api/search", {text: byId("query").value, method: byId("method").value, previous_run_id: previous || null});
+    const run = await post("/api/search", {text: byId("query").value, method: byId("method").value, previous_run_id: previous || null, source: byId("search-source").value});
     if (token === requestNumber) render(run);
   } catch (error) {
     if (token === requestNumber) {
@@ -637,6 +642,33 @@ function openGraph() {
   buildGraph(currentRun);
   byId("graph-dialog").showModal();
 }
+
+/* ---- 论文来源 ---- */
+function sourceName(mode) {
+  return {local_corpus: "本地论文库", acemap: "Acemap 在线搜索", frozen_pool: "固定评测池", synthetic: "模拟样例"}[mode] || mode;
+}
+function updateModeBadge(mode) {
+  const badge = byId("mode-badge");
+  badge.hidden = false;
+  badge.textContent = sourceName(mode);
+  badge.classList.toggle("real", mode !== "synthetic");
+}
+function renderSourceSettings() {
+  const selected = config.sources.find(source => source.id === byId("search-source").value);
+  byId("source-note").textContent = selected.id === "acemap"
+    ? "在线模式将检索词发送至 Acemap；需要网络连接。"
+    : "本地模式无需联网检索论文。";
+  byId("help-mode").textContent = selected.label;
+  byId("examples").replaceChildren();
+  for (const example of selected.examples) {
+    const button = element("button", example.label, "example-button");
+    button.type = "button";
+    button.dataset.exampleLabel = example.label;
+    button.addEventListener("click", () => { byId("query").value = example.text; search(); });
+    byId("examples").append(button);
+  }
+}
+byId("search-source").addEventListener("change", renderSourceSettings);
 
 /* ---- 主题 ---- */
 function setTheme(theme) {
@@ -702,24 +734,17 @@ byId("method").addEventListener("change", event => event.target.closest("dialog"
     if (!response.ok) throw new Error("无法加载本地应用配置。");
     config = await response.json();
     byId("mode-note").textContent = config.label;
-    const badge = byId("mode-badge");
-    badge.hidden = false;
-    badge.textContent = config.mode === "synthetic" ? "模拟样例数据" : "真实数据";
-    badge.classList.toggle("real", config.mode !== "synthetic");
-    byId("help-mode").textContent = config.mode === "synthetic"
-      ? "当前为模拟开发样例：论文、问题与初始分数均为人工构造，仅用于验证界面与重排流程。"
-      : config.label;
+    updateModeBadge(config.mode);
+    for (const source of config.sources) {
+      const option = element("option", sourceName(source.id));
+      option.value = source.id;
+      byId("search-source").append(option);
+    }
+    show("source-controls", config.sources.length > 1 || config.mode === "acemap");
+    renderSourceSettings();
     if (config.mode === "synthetic") {
       byId("method-note").textContent = "模拟模式复用同一个预设问题，仅用于验证界面与重排，不用于比较提问算法。";
     }
-    for (const example of config.examples) {
-      const button = element("button", example.label, "example-button");
-      button.type = "button";
-      button.dataset.exampleLabel = example.label;
-      button.addEventListener("click", () => { byId("query").value = example.text; search(); });
-      byId("examples").append(button);
-    }
-
     setBusy(false);
   } catch (error) {
     showError(`${error.message} 请确认 Python 服务仍在运行，刷新页面后重试。`);

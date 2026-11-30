@@ -50,20 +50,26 @@ def direct_decision(reason):
 
 
 class Workflow:
-    def __init__(self, backend, log_directory, *, ranker=rerank, clock=perf_counter, code_version="unknown", translator=None):
+    def __init__(self, backend, log_directory, *, ranker=rerank, clock=perf_counter, code_version="unknown", translator=None, online_backend=None):
         self.backend = backend
+        self.backends = {backend.mode: backend}
+        if online_backend is not None:
+            self.backends[online_backend.mode] = online_backend
         self.translator = translator
         self.directory = Path(log_directory)
         self.ranker = ranker
         self.clock = clock
         self.code_version = code_version
         self.retrieval_profile = getattr(backend, "retrieval_profile", None)
-        versioned = {"reranker": CONFIG, "retrieval_profile": self.retrieval_profile,
-                     "translator": translator.version if translator else None}
-        self.config_version = "c-app-v1-" + sha256(json.dumps(versioned, sort_keys=True).encode()).hexdigest()[:12]
+        self.config_version = self._config_version(backend)
         self.runs = {}
         self.wait_started = {}
         self.lock = RLock()
+
+    def _config_version(self, backend):
+        versioned = {"reranker": CONFIG, "retrieval_profile": getattr(backend, "retrieval_profile", None),
+                     "translator": self.translator.version if self.translator else None}
+        return "c-app-v1-" + sha256(json.dumps(versioned, sort_keys=True).encode()).hexdigest()[:12]
 
     def _save(self, run):
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -101,11 +107,14 @@ class Workflow:
         self._save(run)
         return deepcopy(run)
 
-    def begin(self, text, method="selective", previous_run_id=None):
+    def begin(self, text, method="selective", previous_run_id=None, source=None):
         if not isinstance(text, str) or not text.strip() or len(text) > 2000:
             raise ValueError("请输入 1–2000 个字符的检索需求。")
         if method not in METHODS:
             raise ValueError("未知检索策略。")
+        if source is not None and (not isinstance(source, str) or source not in self.backends):
+            raise ValueError("当前服务未启用这个论文来源。")
+        backend = self.backends[source or self.backend.mode]
         with self.lock:
             if previous_run_id is not None:
                 previous = self.runs.get(previous_run_id)
@@ -122,7 +131,7 @@ class Workflow:
                 started = self.clock()
                 search_text = self.translator.to_english(input_text)
                 translation_ms = round((self.clock() - started) * 1000, 3)
-            query = self.backend.query(search_text)
+            query = backend.query(search_text)
             validate_inputs(query, [])
             run_id = uuid4().hex
             run = {
@@ -132,10 +141,11 @@ class Workflow:
                     "engine": self.translator.version if self.translator else None,
                     "labels_zh": {}, "warning": None,
                 },
-                "dataset_version": self.backend.dataset_version, "data_mode": self.backend.mode,
-                "synthetic": self.backend.mode == "synthetic", "code_version": self.code_version,
-                "config_version": self.config_version, "retrieval_profile": self.retrieval_profile,
-                "reranker_config": dict(CONFIG), "pools_sha256": self.backend.pools_sha256,
+                "dataset_version": backend.dataset_version, "data_mode": backend.mode,
+                "synthetic": backend.mode == "synthetic", "code_version": self.code_version,
+                "config_version": self._config_version(backend), "retrieval_profile": getattr(backend, "retrieval_profile", None),
+                "retrieval_metadata": deepcopy(getattr(backend, "retrieval_metadata", {})),
+                "reranker_config": dict(CONFIG), "pools_sha256": backend.pools_sha256,
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "candidate_ids": [], "initial_order": [], "final_order": [], "candidates": [],
                 "decision": None, "choice": None, "ranking": None,
@@ -144,8 +154,13 @@ class Workflow:
             }
             self.runs[run_id] = run
             try:
-                candidates = self._timed(run, "retrieval", lambda: self.backend.retrieve(deepcopy(query)))
+                candidates = self._timed(run, "retrieval", lambda: backend.retrieve(deepcopy(query)))
                 validate_inputs(query, candidates)
+                if backend.mode == "acemap":
+                    snapshot = sha256(json.dumps(candidates, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+                    run["dataset_version"] = "acemap-snapshot-" + snapshot
+                    run["retrieval_metadata"].update({"candidates_sha256": snapshot,
+                        "missing_abstracts": sum(not row["paper"]["abstract"].strip() for row in candidates)})
                 run["candidates"] = deepcopy(candidates)
                 run["candidate_ids"] = [row["paper"]["paper_id"] for row in candidates]
                 run["initial_order"] = list(run["candidate_ids"])
@@ -160,7 +175,7 @@ class Workflow:
                         run["final_order"] = list(run["initial_order"])
                     run["status"] = "success"
                 else:
-                    decision = self._timed(run, "decision", lambda: self.backend.decide(
+                    decision = self._timed(run, "decision", lambda: backend.decide(
                         deepcopy(query), deepcopy(candidates), method))
                     validate_decision(decision, candidates)
                     run["decision"] = deepcopy(decision)
