@@ -39,6 +39,9 @@ open source human like level based aware driven oriented free better good strong
 specific multi single first second further future recent current key main
 """.split())
 EDGE_WORDS = {"multiple", "among", "across", "several", "within", "various", "many", "different", "tuned", "trained"}
+# Words of paper boilerplate ("equal contribution", "simple yet", "manually annotated").
+BOILERPLATE = {"contribution", "equal", "yet", "manually", "annotated", "purpose", "detect", "compressed",
+               "propose", "proposed", "paper", "work", "study", "show", "shows", "achieve", "achieves"}
 
 
 def is_maximal(concept: Concept, texts: list[tuple[str, ...]]) -> bool:
@@ -61,7 +64,8 @@ def plain_direction(concept, query_terms, query_content, topical, size, texts) -
     from .insight import FILLER
 
     edges = {concept.key[0], concept.key[-1]}
-    if set(concept.key) <= GENERIC_MODIFIERS or edges & (STOPWORDS | EDGE_WORDS) or not is_maximal(concept, texts):
+    if set(concept.key) <= GENERIC_MODIFIERS or edges & (STOPWORDS | EDGE_WORDS) or set(concept.key) & BOILERPLATE \
+            or not is_maximal(concept, texts):
         return False
     support = topical.intersection(concept.mentions)
     if len(concept.key) < 2 or len(support) < EVPI_MIN_PLAIN_SUPPORT or len(concept.mentions) > 0.8 * size:
