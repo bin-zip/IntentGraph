@@ -9,6 +9,7 @@ from typing import Mapping, Sequence
 from .concepts import Concept, contains, cosine, extract_concepts, neighbor_matrix
 from .concepts import text_vectors, tokens, vector, weighted
 from .contracts import Candidate, Decision, Option, Query
+from .text_processing import QUERY_BOILERPLATE, STOPWORDS
 
 QUESTIONS = {
     "method": "Which approach would you like to focus on?",
@@ -19,6 +20,7 @@ QUESTIONS = {
 }
 POLICIES = {"selective", "always_ask", "semantic_only", "semantic_always_ask"}
 MAX_EVIDENCE_PAPERS = 3
+MIN_RELATIVE_TOPIC_SIMILARITY = 0.5
 
 
 @dataclass
@@ -104,11 +106,12 @@ def representative_indices(
 
 def make_facet(
     concept: Concept, neighbors: list[list[float]], relevance: list[float],
-    document_weights: list[float],
+    document_weights: list[float], topical_papers: set[int],
 ) -> Facet:
     direct = [0.0] * len(relevance)
     for index, mention in concept.mentions.items():
-        direct[index] = mention.weight
+        if index in topical_papers:
+            direct[index] = mention.weight
     # One-hop propagation gives papers with related text or neighboring
     # concepts some affinity without making them evidence for the facet.
     affinity = []
@@ -151,10 +154,18 @@ def analyze(
     if set(tokens(query["text"])) & {"overview", "survey", "landscape", "overviewing"}:
         return Clarification("", [], {}, "The query explicitly requests an overview.")
 
-    concepts, graph = extract_concepts(candidates)
     text, idf = text_vectors(candidates)
-    query_vector = weighted(vector(query["text"]), idf)
+    query_vector = {
+        term: value for term, value in weighted(vector(query["text"]), idf).items()
+        if term in idf and term not in QUERY_BOILERPLATE and term not in STOPWORDS
+    }
     relevance = [cosine(query_vector, row) for row in text]
+    floor = max(relevance) * MIN_RELATIVE_TOPIC_SIMILARITY
+    topical_papers = {i for i, score in enumerate(relevance) if score > 0 and score >= floor}
+    if len(topical_papers) < 2:
+        return Clarification("", [], {}, "Fewer than two candidates support the query topic.")
+
+    concepts, graph = extract_concepts(candidates)
     ranks = range(len(candidates))
     raw_weights = [(0.4 + relevance[i]) / log2(i + 2) for i in ranks]
     document_weights = [w / sum(raw_weights) for w in raw_weights]
@@ -162,7 +173,7 @@ def analyze(
         text, graph, use_graph=use_graph, dense=normalized_embeddings(candidates, embeddings),
     )
     query_terms = tokens(query["text"])
-    query_content = set(vector(query["text"]))
+    query_content = set(query_vector)
 
     by_role: dict[str, list[Facet]] = {role: [] for role in QUESTIONS}
     specified_roles = set()
@@ -171,18 +182,19 @@ def analyze(
         if not concept.roles:
             continue
         role = concept.roles.most_common(1)[0][0]
-        in_title = any(mention.weight == 1.0 for mention in concept.mentions.values())
-        if len(concept.mentions) < 2 and not in_title:
+        support = topical_papers.intersection(concept.mentions)
+        in_title = any(concept.mentions[i].weight == 1.0 for i in support)
+        if len(support) < 2 and not in_title:
             continue
         matches = [alias for alias in concept.aliases | {concept.key} if contains(query_terms, alias)]
         if matches:
             if any(set(vector(" ".join(alias))) < query_content for alias in matches):
                 specified_roles.add(role)
-                scopes.append(set(concept.mentions))
+                scopes.append(support)
             continue
-        if set(concept.key) <= set(query_terms):
+        if set(concept.key) <= set(query_terms) or query_content <= set(concept.key):
             continue
-        facet = make_facet(concept, neighbors, relevance, document_weights)
+        facet = make_facet(concept, neighbors, relevance, document_weights, topical_papers)
         if facet.quality >= 0.18:
             by_role[role].append(facet)
 

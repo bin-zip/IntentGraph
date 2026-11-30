@@ -10,6 +10,7 @@ from .contracts import Candidate, Evidence, Paper
 
 WORD = re.compile(r"[^\W_]+(?:[-'][^\W_]+)*")
 BREAK = re.compile(r"[^\w\s-]")
+MAX_CUE_WORDS = 6
 STOP = set("""
 a an all also and are as at be been by can compared could demonstrates does for from
 has have how in into is it its may more most new notably of on one or our out over
@@ -50,7 +51,7 @@ ROLE_PHRASES = {
 }
 ROLE_CUE = re.compile(
     r"\b(?P<cue>using|via|based on|in the context of)\s+"
-    r"(?:(?:a|an|the)\s+)?(?P<phrase>[\w-]+(?:\s+[\w-]+){0,5})",
+    r"(?:(?:a|an|the)\s+)?(?P<phrase>[\w-]+(?:\s+[\w-]+)*)",
     re.IGNORECASE,
 )
 ACRONYM = re.compile(r"\b([^.;:,()\n]{3,110})\s*\(([A-Z][A-Z0-9]{1,9})\)")
@@ -157,9 +158,7 @@ def role_cues(text: str) -> dict[tuple[str, ...], str]:
             if word in STOP or word in {"that", "via", "achieve", "improve", "address", "enable"}:
                 break
             term.append(word)
-            if len(term) == 3:
-                break
-        if len(term) >= 2 and term[-1] not in {"federated", "deep", "large", "augmented"}:
+        if 2 <= len(term) <= MAX_CUE_WORDS and term[-1] not in {"federated", "deep", "large", "augmented"}:
             cues[tuple(term)] = "application" if cue == "in the context of" else "method"
     return cues
 
@@ -175,15 +174,16 @@ def extract_concepts(candidates: list[Candidate]) -> tuple[list[Concept], list[d
             text = paper[name]
             cues = role_cues(text) if name == "title" else {}
             matches = list(WORD.finditer(text))
+            width = max(max_words, max(map(len, cues), default=0))
             for i, first in enumerate(matches):
-                for j in range(i, min(i + max_words, len(matches))):
+                for j in range(i, min(i + width, len(matches))):
                     last = matches[j]
                     if j > i and BREAK.search(text[matches[j-1].end():last.start()]):
                         break
                     phrase = text[first.start():last.end()]
                     surface = tokens(phrase)
                     key = aliases.get(surface, surface)
-                    if len(key) > max_words and surface not in aliases:
+                    if len(key) > max_words and surface not in aliases and key not in cues:
                         continue
                     role = typed.get(key)
                     if role is None and key in cues:

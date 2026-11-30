@@ -82,6 +82,28 @@ class ClarificationTests(unittest.TestCase):
         ), "always_ask")
         self.assertFalse(d["ask"])
 
+    def test_off_topic_papers_cannot_drive_a_clarification(self):
+        rows = candidates(
+            "Hallucination Detection in Text Generation",
+            "Detecting Hallucinations in Language Generation",
+            "Pruning for Compact Neural Networks",
+            "Quantization for Efficient Neural Networks",
+        )
+        q = query("Can you point me to literature on hallucination detection in text generation?")
+        for policy in ("always_ask", "semantic_always_ask"):
+            with self.subTest(policy=policy):
+                self.assertFalse(decide(q, rows, policy)["ask"])
+
+    def test_title_method_keeps_the_complete_phrase(self):
+        rows = candidates(
+            "Supporting Medical Relation Extraction via Causality-Pruned Semantic Dependency Forest",
+        )
+        concepts, _ = extract_concepts(rows)
+        methods = {c.key: c.label for c in concepts if c.roles["method"]}
+        phrase = "Causality-Pruned Semantic Dependency Forest"
+        self.assertEqual(methods[tokens(phrase)], phrase)
+        self.assertNotIn(tokens("Causality-Pruned Semantic"), methods)
+
     def test_explicit_acronym_and_variant_map_to_same_evidence_edges(self):
         rows = candidates(
             "Differential privacy (DP) in federated learning",

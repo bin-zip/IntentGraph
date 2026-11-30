@@ -4,8 +4,13 @@
 
 /* ---- 常量 ---- */
 
-/* 模拟样例中英文界面文案的展示翻译，不改动数据本身。 */
+/* 问题和模拟样例的界面翻译，保留运行记录中的原文。 */
 const TRANSLATIONS = {
+  "Which approach would you like to focus on?": "你更想关注哪种研究方法？",
+  "How is the data distributed across the participants?": "参与方之间的数据是如何分布的？",
+  "Which research goal matters most for your search?": "你更关注哪个研究目标？",
+  "Which task are you trying to solve?": "你希望解决哪类任务？",
+  "Which application would you like to focus on?": "你更关注哪个应用方向？",
   "Which objective would you like to focus on?": "你更关注哪一个目标？",
   "Reduce model storage": "减少模型存储占用",
   "Reduce inference latency": "降低推理延迟",
@@ -110,12 +115,12 @@ function statusLine(run) {
     return {badge: "先看全貌", tone: "neutral", text: "用户选择先看全貌，保留原始排序", note: run.decision?.reason || ""};
   }
   if (run.method === "no_ask") {
-    return {badge: "对照策略", tone: "neutral", text: "需求较明确，直接返回结果", note: "当前策略不提问，保留检索得到的初始排序。"};
+    return {badge: "对照策略", tone: "neutral", text: "按对照策略直接返回结果", note: "当前策略不提问，保留检索得到的初始排序。"};
   }
   if (run.method === "no_ask_rerank") {
     return {badge: "对照策略", tone: "neutral", text: "不提问，仅按原查询重排", note: "对照策略：同一候选池，仅用原始查询重新打分。"};
   }
-  return {badge: "无需澄清", tone: "", text: "需求较明确，直接返回结果", note: run.decision?.reason || ""};
+  return {badge: "无需澄清", tone: "", text: "本轮直接返回初始排序", note: run.decision?.reason || ""};
 }
 
 function intentText(run) {
@@ -375,35 +380,42 @@ function markOrder() {
   byId("final-order").setAttribute("aria-pressed", String(!originalOrder));
 }
 
+function filterCandidates(papers) {
+  const term = byId("filter-text").value.trim().toLowerCase();
+  if (!term) return papers;
+  return new Map([...papers].filter(([, {paper}]) =>
+    `${paper.title} ${paper.abstract}`.toLowerCase().includes(term)
+  ));
+}
+
+function visibleRanks(order, papers) {
+  return order.map((id, index) => [papers.get(id), index + 1])
+    .filter(([candidate]) => candidate).slice(0, 10);
+}
+
 function renderMainList(run) {
   const list = byId("paper-list");
   list.replaceChildren();
-  const papers = candidateMap(run);
+  const papers = filterCandidates(candidateMap(run));
   const awaiting = run.status === "awaiting_choice";
   const order = !originalOrder && !awaiting && run.final_order.length ? run.final_order : run.initial_order;
-  order.slice(0, 10).forEach((id, index) => {
-    const candidate = papers.get(id);
-    if (candidate) {
-      list.append(renderPaper(run, candidate, index + 1, {
-        titleTag: "h3", withDelta: !originalOrder && !awaiting && rerankActive(run), withDrawer: true
-      }));
-    }
-  });
+  for (const [candidate, position] of visibleRanks(order, papers)) {
+    list.append(renderPaper(run, candidate, position, {
+      titleTag: "h3", withDelta: !originalOrder && !awaiting && rerankActive(run), withDrawer: true
+    }));
+  }
 }
 
 function renderCompare(run) {
-  const papers = candidateMap(run);
+  const papers = filterCandidates(candidateMap(run));
   const fill = (listId, order, isFinal) => {
     const list = byId(listId);
     list.replaceChildren();
-    order.slice(0, 10).forEach((id, index) => {
-      const candidate = papers.get(id);
-      if (candidate) {
-        list.append(renderPaper(run, candidate, index + 1, {
-          titleTag: "h4", withDelta: isFinal && rerankActive(run), withDrawer: false
-        }));
-      }
-    });
+    for (const [candidate, position] of visibleRanks(order, papers)) {
+      list.append(renderPaper(run, candidate, position, {
+        titleTag: "h4", withDelta: isFinal && rerankActive(run), withDrawer: false
+      }));
+    }
   };
   fill("compare-initial-list", run.initial_order, false);
   fill("compare-final-list", run.final_order.length ? run.final_order : run.initial_order, true);
@@ -414,6 +426,15 @@ function renderCompare(run) {
   byId("final-note").textContent = option || run.method === "no_ask_rerank"
     ? "同一候选池，名次变化已标明"
     : "与初始排序一致";
+}
+
+function refreshFilter(run) {
+  const term = byId("filter-text").value.trim();
+  const count = filterCandidates(candidateMap(run)).size;
+  byId("filter-summary").textContent = `「${term}」匹配 ${count} 篇候选${count > 10 ? "，各视图显示前 10 篇" : ""}`;
+  show("filter-summary", Boolean(term));
+  renderMainList(run);
+  renderCompare(run);
 }
 
 function setView(compare) {
@@ -433,6 +454,7 @@ function renderResults(run) {
   const count = run.candidate_ids.length;
 
   byId("candidate-count").textContent = `${count} 篇候选`;
+  byId("filter-open").disabled = !hasList;
   document.querySelector(".view-toggle").hidden = !hasList;
 
   byId("download-log").hidden = awaiting;
@@ -458,8 +480,7 @@ function renderResults(run) {
 
   show("results-empty", !hasList);
   if (hasList) {
-    renderMainList(run);
-    renderCompare(run);
+    refreshFilter(run);
     setView(false);
     byId("list-note").textContent = awaiting
       ? "当前为检索得到的初始顺序；确认方向后将在此处更新。"
@@ -468,6 +489,7 @@ function renderResults(run) {
         : `共 ${count} 篇候选，已全部显示；所有视图使用同一候选池。`;
     byId("list-note").hidden = false;
   } else {
+    show("filter-summary", false);
     byId("paper-list").replaceChildren();
     byId("compare-initial-list").replaceChildren();
     byId("compare-final-list").replaceChildren();
@@ -543,6 +565,8 @@ async function search(event) {
   const token = ++requestNumber;
   const previous = currentRun?.run_id;
   currentRun = null;
+  byId("filter-text").value = "";
+  byId("filter-open").disabled = true;
   byId("sidebar-graph-btn").disabled = true;
   document.body.classList.add("has-run");
   clearError();
@@ -605,6 +629,14 @@ byId("search-form").addEventListener("submit", search);
 byId("skip").addEventListener("click", () => currentRun && choose(currentRun.run_id, "skip"));
 byId("overview").addEventListener("click", () => currentRun && choose(currentRun.run_id, "overview"));
 byId("retry-query").addEventListener("click", focusQuery);
+byId("rail-search").addEventListener("click", focusQuery);
+byId("filter-open").addEventListener("click", () => byId("filter-dialog").showModal());
+byId("filter-text").addEventListener("input", () => currentRun && refreshFilter(currentRun));
+byId("filter-clear").addEventListener("click", () => {
+  byId("filter-text").value = "";
+  if (currentRun) refreshFilter(currentRun);
+  byId("filter-text").focus();
+});
 byId("view-single").addEventListener("click", () => setView(false));
 byId("view-compare").addEventListener("click", () => setView(true));
 byId("graph-open").addEventListener("click", openGraph);

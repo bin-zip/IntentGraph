@@ -75,6 +75,24 @@ def main():
             expect(page.locator("#compare-final-list h4").first).to_contain_text("inference latency")
             page.screenshot(path=str(args.output / "desktop-compare.png"), full_page=True)
 
+            # Filtering is a view operation and preserves the original rank.
+            page.locator("#filter-open").click()
+            expect(page.locator("#filter-dialog")).to_be_visible(timeout=2000)
+            page.locator("#filter-text").fill("inference")
+            page.locator("#filter-dialog").get_by_role("button", name="完成", exact=True).click()
+            expect(page.locator("#compare-initial-list h4")).to_have_count(1)
+            expect(page.locator("#compare-initial-list .rank")).to_have_text("02")
+            expect(page.locator("#compare-final-list h4")).to_contain_text("inference latency")
+            page.locator("#filter-open").click()
+            page.locator("#filter-text").fill("no-such-paper")
+            page.locator("#filter-dialog").get_by_role("button", name="完成", exact=True).click()
+            expect(page.locator("#filter-summary")).to_contain_text("0")
+            page.locator("#filter-open").click()
+            page.locator("#filter-clear").click()
+            page.locator("#filter-dialog").get_by_role("button", name="完成", exact=True).click()
+            expect(page.locator("#compare-initial-list h4")).to_have_count(2)
+            checks.append("filter applies to both views, keeps the true rank, and can be cleared")
+
             # Switch back to single-column list and verify run log via API
             page.locator("#view-single").click()
             expect(page.locator("#paper-list")).to_be_visible()
