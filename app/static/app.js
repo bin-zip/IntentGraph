@@ -18,12 +18,83 @@ const TRANSLATIONS = {
   "Model compression for reducing inference latency": "面向降低推理延迟的模型压缩"
 };
 const translate = value => TRANSLATIONS[value] || value;
+/* B 方向词表的固定中文译名：本地翻译模型缺失或译得生硬时优先使用，不改变运行记录。 */
+const GLOSSARY = {
+  "quantization": "量化", "pruning": "剪枝", "knowledge distillation": "知识蒸馏", "tensor decomposition": "张量分解",
+  "sparse optimization": "稀疏优化", "low rank approximation": "低秩近似", "weight sharing": "权重共享",
+  "differential privacy": "差分隐私", "secure aggregation": "安全聚合", "robust aggregation": "鲁棒聚合",
+  "graph retrieval": "图检索", "graph rag": "图增强检索生成", "dense retrieval": "稠密检索", "sparse retrieval": "稀疏检索",
+  "query rewriting": "查询改写", "query expansion": "查询扩展", "iterative retrieval": "迭代检索",
+  "contrastive learning": "对比学习", "reinforcement learning": "强化学习", "supervised learning": "监督学习",
+  "prompt tuning": "提示调优", "fine tuning": "微调", "in context learning": "上下文学习", "self training": "自训练",
+  "vertical federated learning": "纵向联邦学习", "horizontal federated learning": "横向联邦学习",
+  "memory footprint": "内存占用", "inference latency": "推理延迟", "energy efficiency": "能效",
+  "communication efficiency": "通信效率", "privacy preservation": "隐私保护", "privacy protection": "隐私保护",
+  "robustness": "鲁棒性", "fairness": "公平性", "factual accuracy": "事实准确性", "hallucination": "幻觉",
+  "interpretability": "可解释性", "domain adaptation": "领域自适应", "data heterogeneity": "数据异质性", "reasoning": "推理",
+  "question answering": "问答", "text summarization": "文本摘要", "information extraction": "信息抽取", "code generation": "代码生成",
+  "medical imaging": "医学影像", "healthcare": "医疗健康", "edge devices": "边缘设备", "mobile devices": "移动设备",
+  "scientific literature": "科学文献", "software engineering": "软件工程", "chemistry": "化学", "finance": "金融",
+  "robotics": "机器人", "natural language processing": "自然语言处理", "conversational systems": "对话系统", "engineering design": "工程设计",
+  "graph neural network": "图神经网络", "diffusion model": "扩散模型", "data augmentation": "数据增强",
+  "adversarial training": "对抗训练", "active learning": "主动学习", "meta learning": "元学习", "transfer learning": "迁移学习",
+  "few shot learning": "小样本学习", "zero shot learning": "零样本学习", "chain of thought": "思维链", "instruction tuning": "指令微调",
+  "low rank adaptation": "低秩适配", "adapter": "适配器", "mixture of experts": "混合专家", "retrieval augmented generation": "检索增强生成",
+  "curriculum learning": "课程学习", "multi task learning": "多任务学习", "self supervised learning": "自监督学习",
+  "semi supervised learning": "半监督学习", "unsupervised learning": "无监督学习", "preference optimization": "偏好优化",
+  "reinforcement learning from human feedback": "基于人类反馈的强化学习", "prompt engineering": "提示工程", "synthetic data": "合成数据",
+  "knowledge graph": "知识图谱", "continual learning": "持续学习", "federated learning": "联邦学习", "attention mechanism": "注意力机制",
+  "variational autoencoder": "变分自编码器", "generative adversarial network": "生成对抗网络", "pre training": "预训练", "pretraining": "预训练",
+  "data selection": "数据选择", "beam search": "束搜索", "decoding strategy": "解码策略", "sparse attention": "稀疏注意力",
+  "early exit": "早退机制", "speculative decoding": "推测解码", "model merging": "模型合并", "ensemble": "集成学习",
+  "graph convolution": "图卷积", "contrastive decoding": "对比解码", "self consistency": "自洽性", "multi agent": "多智能体",
+  "tool learning": "工具学习", "self reflection": "自我反思", "human feedback": "人类反馈", "weak supervision": "弱监督",
+  "distant supervision": "远程监督", "back translation": "回译", "masked language modeling": "掩码语言建模", "word embedding": "词向量",
+  "convolutional neural network": "卷积神经网络", "recurrent neural network": "循环神经网络", "lstm": "长短期记忆网络",
+  "bayesian inference": "贝叶斯推断", "gradient descent": "梯度下降", "evolutionary algorithm": "进化算法",
+  "monte carlo tree search": "蒙特卡洛树搜索", "imitation learning": "模仿学习", "offline reinforcement learning": "离线强化学习",
+  "policy gradient": "策略梯度", "q learning": "Q 学习", "neural architecture search": "神经架构搜索",
+  "efficiency": "效率", "calibration": "校准", "explainability": "可解释性", "safety": "安全性", "toxicity": "毒性内容",
+  "social bias": "社会偏见", "generalization": "泛化能力", "faithfulness": "忠实性", "scalability": "可扩展性",
+  "uncertainty estimation": "不确定性估计", "data efficiency": "数据效率", "memory efficiency": "内存效率", "long context": "长上下文",
+  "alignment": "对齐", "jailbreak": "越狱攻击", "factuality": "事实性", "out of distribution": "分布外泛化",
+  "compositional generalization": "组合泛化", "sample efficiency": "样本效率", "convergence": "收敛性", "trustworthiness": "可信性",
+  "controllability": "可控性", "diversity": "多样性", "consistency": "一致性", "accessibility": "无障碍",
+  "machine translation": "机器翻译", "named entity recognition": "命名实体识别", "sentiment analysis": "情感分析",
+  "text classification": "文本分类", "relation extraction": "关系抽取", "dialogue generation": "对话生成", "speech recognition": "语音识别",
+  "image captioning": "图像描述", "visual question answering": "视觉问答", "semantic parsing": "语义解析", "fact checking": "事实核查",
+  "commonsense reasoning": "常识推理", "mathematical reasoning": "数学推理", "text generation": "文本生成", "document retrieval": "文档检索",
+  "event extraction": "事件抽取", "entity linking": "实体链接", "natural language inference": "自然语言推理",
+  "reading comprehension": "阅读理解", "summarization": "摘要生成", "speech translation": "语音翻译", "text to sql": "文本转 SQL",
+  "keyphrase extraction": "关键短语抽取", "stance detection": "立场检测", "hate speech detection": "仇恨言论检测",
+  "misinformation detection": "虚假信息检测", "paraphrase generation": "复述生成", "grammatical error correction": "语法纠错",
+  "dependency parsing": "依存句法分析", "coreference resolution": "指代消解", "image classification": "图像分类",
+  "object detection": "目标检测", "semantic segmentation": "语义分割", "link prediction": "链接预测", "node classification": "节点分类",
+  "recommendation": "推荐", "anomaly detection": "异常检测", "time series forecasting": "时间序列预测",
+  "text to image generation": "文生图", "story generation": "故事生成", "data to text generation": "数据到文本生成",
+  "biomedical": "生物医学", "clinical": "临床", "legal": "法律", "education": "教育", "social media": "社交媒体",
+  "e commerce": "电子商务", "mental health": "心理健康", "news articles": "新闻", "autonomous driving": "自动驾驶",
+  "low resource languages": "低资源语言", "scientific discovery": "科学发现", "customer service": "客户服务",
+  "cybersecurity": "网络安全", "climate": "气候", "law": "法律", "medicine": "医学", "drug discovery": "药物发现",
+  "electronic health records": "电子病历", "smart contracts": "智能合约", "internet of things": "物联网",
+  "recommender systems": "推荐系统", "search engines": "搜索引擎", "programming": "编程"
+};
+/* 与后端 normalize_word 相同的简单词形归一，使 Fine-Tuning / fine tuning / Recommendations 命中同一译名。 */
+function glossaryKey(label) {
+  return (label.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(word =>
+    word.length > 4 && word.endsWith("ies") ? word.slice(0, -3) + "y"
+      : word.length > 3 && word.endsWith("s") && !/(ss|us|is)$/.test(word) ? word.slice(0, -1) : word
+  ).join(" ");
+}
+const GLOSSARY_INDEX = new Map(Object.entries(GLOSSARY).map(([term, zh]) => [glossaryKey(term), zh]));
+const glossary = label => GLOSSARY_INDEX.get(glossaryKey(label || ""));
+
 function optionLabel(option, run = currentRun) {
-  const chinese = run?.translation?.labels_zh?.[option.option_id] || translate(option.label);
+  const chinese = glossary(option.label) || run?.translation?.labels_zh?.[option.option_id] || translate(option.label);
   return chinese === option.label ? option.label : `${chinese}（${option.label}）`;
 }
 function optionIntent(option, run = currentRun) {
-  const label = run?.translation?.labels_zh?.[option.option_id];
+  const label = glossary(option.label) || run?.translation?.labels_zh?.[option.option_id];
   return label ? `研究方向：${label}` : translate(option.intent_text || option.label);
 }
 
@@ -99,28 +170,51 @@ function matchedConcepts(run, paper) {
   return [...new Set(tokenize(option.label))].filter(term => paperTerms.has(term)).slice(0, 4);
 }
 
+/* B 的决策原因为英文，界面显示中文；运行记录保留原文。 */
+const REASONS = [
+  [/^Fewer than two candidate papers\.?/, () => "候选论文不足两篇，无法比较方向。"],
+  [/^The query explicitly requests an overview\.?/, () => "查询明确要求综述或全貌，直接返回结果。"],
+  [/^Fewer than two candidates support the query topic\.?/, () => "与查询主题足够相关的候选不足两篇。"],
+  [/^No two contrastive directions with sufficient paper evidence\.?/, () => "候选池里找不到两个都有足够原文证据、又彼此可区分的方向。"],
+  [/^The query specifies a focus and the pool supports no other clear distinction\.?/, () => "查询已经指定了研究重点，候选池中没有其他清晰可区分的方向。"],
+  [/^Found (\d) literature-supported directions for (\w+)\.?/, (_, n, role) => `在候选论文中找到 ${n} 个有原文依据的「${roleName(role)}」方向。`],
+  [/^ ?Ask score (\d+\.\d+), threshold (\d+\.\d+)\.?/, (_, score, threshold) => `提问价值 ${score}，阈值 ${threshold}。`],
+  [/^ ?An eligible question is always asked by this policy\.?/, () => "当前策略在有有效选项时总是提问。"],
+];
+function reasonText(reason) {
+  if (!reason) return reason;
+  let rest = reason, output = "";
+  while (rest) {
+    const match = REASONS.map(([pattern, render]) => [rest.match(pattern), render]).find(([found]) => found);
+    if (!match) return output + rest;
+    output += match[1](...match[0]);
+    rest = rest.slice(match[0][0].length);
+  }
+  return output;
+}
+
 /* ---- 状态与意图文案 ---- */
 
 /* 诚实的系统状态：按真实运行情况描述，不渲染「深度思考」。 */
 function statusLine(run) {
   if (run.status === "awaiting_choice") {
-    return {badge: "待确认", tone: "warn", text: "检测到多个可能方向，建议确认一次", note: run.decision?.reason || ""};
+    return {badge: "待确认", tone: "warn", text: "检测到多个可能方向，建议确认一次", note: reasonText(run.decision?.reason) || ""};
   }
   if (run.status === "error") {
     return {badge: "运行失败", tone: "warn", text: "本次运行失败", note: run.error?.message || "未生成有效的排序。"};
   }
   if (run.status === "empty") {
-    return {badge: "无结果", tone: "neutral", text: "没有候选论文", note: run.decision?.reason || "可以换一种说法再试。"};
+    return {badge: "无结果", tone: "neutral", text: "没有候选论文", note: reasonText(run.decision?.reason) || "可以换一种说法再试。"};
   }
   const option = selectedOption(run);
   if (option) {
     return {badge: "", tone: "", text: `已按「${optionLabel(option, run)}」重排`, note: "同一候选池内重排；仅使用标题、摘要与你确认的意图文本。"};
   }
   if (run.choice?.action === "skip") {
-    return {badge: "已跳过", tone: "neutral", text: "用户选择跳过，保留原始排序", note: run.decision?.reason || ""};
+    return {badge: "已跳过", tone: "neutral", text: "用户选择跳过，保留原始排序", note: reasonText(run.decision?.reason) || ""};
   }
   if (run.choice?.action === "overview") {
-    return {badge: "先看全貌", tone: "neutral", text: "用户选择先看全貌，保留原始排序", note: run.decision?.reason || ""};
+    return {badge: "先看全貌", tone: "neutral", text: "用户选择先看全貌，保留原始排序", note: reasonText(run.decision?.reason) || ""};
   }
   if (run.method === "no_ask") {
     return {badge: "对照策略", tone: "neutral", text: "按对照策略直接返回结果", note: "当前策略不提问，保留检索得到的初始排序。"};
@@ -128,7 +222,7 @@ function statusLine(run) {
   if (run.method === "no_ask_rerank") {
     return {badge: "对照策略", tone: "neutral", text: "不提问，仅按原查询重排", note: "对照策略：同一候选池，仅用原始查询重新打分。"};
   }
-  return {badge: "无需澄清", tone: "", text: "本轮直接返回初始排序", note: run.decision?.reason || ""};
+  return {badge: "无需澄清", tone: "", text: "本轮直接返回初始排序", note: reasonText(run.decision?.reason) || ""};
 }
 
 function intentText(run) {
@@ -452,6 +546,7 @@ function setView(compare) {
   byId("view-compare").setAttribute("aria-pressed", String(compare));
   show("paper-list", !compare);
   show("compare-view", compare);
+  if (currentRun) renderRankFlow(currentRun);
 }
 
 /* ---- 渲染：结果区与意图映射 ---- */
@@ -476,7 +571,7 @@ function renderResults(run) {
   meta.replaceChildren();
   const fields = [
     ["用户输入", run.input_text || run.query.text], ["检索查询", run.query.text], ["策略", run.method], ["状态", run.status],
-    ["澄清判断", run.decision?.reason || "未生成决策"],
+    ["澄清判断", reasonText(run.decision?.reason) || "未生成决策"],
     ["系统计算", `${run.timings_ms.system_total} ms`], ["用户等待", `${run.timings_ms.user_wait} ms`],
     ["论文来源", sourceName(run.data_mode)], ["数据版本", run.dataset_version], ["运行 ID", run.run_id]
   ];
@@ -572,7 +667,448 @@ function render(run) {
 
   if (run.status === "error") showError(run.error?.message || "本次运行失败。");
   if (!byId("graph-open").hidden) buildGraph(run);
+  loadInsight(run);
   byId(awaiting ? "question" : "results-title").focus({preventScroll: true});
+}
+
+/* ---- 意图图谱、提问价值与名次流向（只读解释，不影响排序与记录） ---- */
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+let currentInsight = null;
+let insightToken = 0;
+let mapState = null;
+
+function svgNode(tag, attributes = {}, className) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (className) node.setAttribute("class", className);
+  return node;
+}
+
+const conceptLabel = label => {
+  const zh = glossary(label);
+  return zh ? `${zh} · ${label}` : label;
+};
+const shortTitle = (title, size = 46) => title.length > size ? title.slice(0, size - 1) + "…" : title;
+const optionIndex = (run, optionId) => (run.decision?.options || []).findIndex(option => option.option_id === optionId);
+
+async function loadInsight(run) {
+  const token = ++insightToken;
+  currentInsight = null;
+  show("intent-map", false);
+  show("ask-meter", false);
+  if (!run.candidate_ids.length || run.status === "error") return;
+  try {
+    const response = await fetch(`/api/insight/${run.run_id}`);
+    if (!response.ok) return;
+    const insight = await response.json();
+    if (token !== insightToken || currentRun?.run_id !== run.run_id) return;
+    currentInsight = insight;
+    renderInsight(run, insight);
+  } catch (_) { /* 解释视图失败不影响检索主流程。 */ }
+}
+
+function renderInsight(run, insight) {
+  renderMeter(byId("ask-meter"), run, insight, true);
+  show("ask-meter", run.status === "awaiting_choice" && !!insight.scores?.ask_score);
+  renderMeter(byId("decision-meter"), run, insight, false);
+  if (run.status === "awaiting_choice") renderPreviews(run, insight);
+  renderIntentMap(run, insight);
+  renderRankFlow(run);
+}
+
+/* 提问价值 = 不确定性 × 证据支持 × √(前十变化 × 方向区分度)，与阈值比较后决定是否提问。 */
+function renderMeter(container, run, insight, compact) {
+  container.replaceChildren();
+  const scores = insight.scores || {};
+  if (scores.ask_score === undefined) {
+    if (!compact) {
+      container.append(element("p", "为什么没有提问", "meter-title"));
+      container.append(element("p", reasonText(run.decision?.reason) || "当前策略不进行澄清。", "meter-note"));
+    }
+    return;
+  }
+  const asked = !!run.decision?.ask;
+  const title = element("p", undefined, "meter-title");
+  title.append(element("span", compact ? "为什么值得问这一次" : asked ? "为什么提问" : "为什么没有提问"));
+  const verdict = element("span", asked ? "提问" : "不提问", `meter-verdict ${asked ? "ask" : "skip"}`);
+  title.append(verdict);
+  container.append(title);
+  const rows = [
+    ["方向不确定性", scores.uncertainty, "候选论文在各方向上的分布越均匀，越难替你决定"],
+    ["证据支持", scores.support, "最弱选项也有足够论文原文支撑"],
+    ["前十变化", scores.estimated_top10_movement, "选择后前十名预计变化的幅度"],
+    ["方向区分度", scores.estimated_top10_separation, "不同选项带来的前十名彼此差异"],
+  ];
+  const list = element("div", undefined, "meter-rows");
+  for (const [label, value, hint] of rows) {
+    const row = element("div", undefined, "meter-row");
+    row.title = hint;
+    row.append(element("span", label, "meter-label"));
+    const track = element("span", undefined, "meter-track");
+    const fill = element("span", undefined, "meter-fill");
+    fill.style.width = `${Math.round(Math.max(0, Math.min(1, value || 0)) * 100)}%`;
+    track.append(fill);
+    row.append(track, element("span", (value || 0).toFixed(2), "meter-value"));
+    list.append(row);
+  }
+  container.append(list);
+  const total = element("div", undefined, "meter-total");
+  const scale = Math.max(0.5, scores.ask_score * 1.25, insight.threshold * 2);
+  const track = element("span", undefined, "meter-track big");
+  const fill = element("span", undefined, `meter-fill ${scores.ask_score >= insight.threshold ? "pass" : "fail"}`);
+  fill.style.width = `${Math.min(100, scores.ask_score / scale * 100)}%`;
+  const mark = element("span", undefined, "meter-threshold");
+  mark.style.left = `${insight.threshold / scale * 100}%`;
+  mark.title = `阈值 ${insight.threshold.toFixed(2)}`;
+  track.append(fill, mark);
+  total.append(element("span", "提问价值", "meter-label strong"), track,
+    element("span", `${scores.ask_score.toFixed(3)} / 阈值 ${insight.threshold.toFixed(2)}`, "meter-value wide"));
+  container.append(total);
+  if (!compact) container.append(element("p", "提问价值 = 不确定性 × 证据支持 × √(前十变化 × 区分度)", "meter-note"));
+}
+
+/* 每个选项「选了会怎样」：同一重排器提前算出的前三名，并标出相对初始排序的升降。 */
+function renderPreviews(run, insight) {
+  const papers = candidateMap(run);
+  document.querySelectorAll("#options .option").forEach((card, index) => {
+    card.querySelector(".option-preview")?.remove();
+    const option = run.decision.options[index];
+    const order = insight.previews?.[option?.option_id];
+    if (!order) return;
+    const box = element("div", undefined, "option-preview");
+    box.append(element("p", "选它之后的前三名", "option-preview-title"));
+    const list = element("ol");
+    order.slice(0, 3).forEach((paperId, position) => {
+      const candidate = papers.get(paperId);
+      if (!candidate) return;
+      const item = element("li");
+      const delta = candidate.initial_rank - (position + 1);
+      item.append(element("span", delta > 0 ? `↑${delta}` : delta < 0 ? `↓${-delta}` : "—", `preview-delta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`));
+      item.append(element("span", shortTitle(candidate.paper.title, 70), "preview-title"));
+      item.title = `${candidate.paper.title}（初始第 ${candidate.initial_rank} 位）`;
+      list.append(item);
+    });
+    const moved = order.slice(0, 10).filter(id => !run.initial_order.slice(0, 10).includes(id)).length;
+    box.append(list, element("p", `前十名中将有 ${moved} 篇新面孔`, "option-preview-note"));
+    card.addEventListener("mouseenter", () => highlightOption(option.option_id));
+    card.addEventListener("mouseleave", () => highlightOption(null));
+    card.querySelector(".option-button").after(box);
+  });
+}
+
+/* ---- 意图图谱：论文—概念二部图的力导向布局（原生 SVG，无外部依赖） ---- */
+
+function renderIntentMap(run, insight) {
+  const graph = insight.graph;
+  if (!graph || graph.concepts.length < 2) { show("intent-map", false); return; }
+  const finalRank = new Map((run.final_order.length ? run.final_order : run.initial_order).map((id, index) => [id, index + 1]));
+  const width = 720, height = 460;
+  const options = run.decision?.options || [];
+  const nodes = [], lookup = new Map();
+  graph.concepts.forEach((concept, index) => {
+    const angle = (index / graph.concepts.length) * Math.PI * 2;
+    const node = {kind: "concept", id: concept.concept_id, data: concept, option: optionIndex(run, concept.option_id),
+      x: width / 2 + Math.cos(angle) * 180, y: height / 2 + Math.sin(angle) * 140, vx: 0, vy: 0};
+    nodes.push(node); lookup.set(node.id, node);
+  });
+  const linked = new Set(graph.edges.map(edge => edge.paper_id));
+  graph.papers.filter(paper => linked.has(paper.paper_id)).forEach((paper, index) => {
+    const angle = index * 2.399963;
+    const node = {kind: "paper", id: paper.paper_id, data: paper, final: finalRank.get(paper.paper_id),
+      x: width / 2 + Math.cos(angle) * (40 + index * 6), y: height / 2 + Math.sin(angle) * (30 + index * 4), vx: 0, vy: 0, options: new Set()};
+    nodes.push(node); lookup.set(node.id, node);
+  });
+  const links = graph.edges.filter(edge => lookup.has(edge.paper_id) && lookup.has(edge.concept_id)).map(edge => {
+    const paper = lookup.get(edge.paper_id), concept = lookup.get(edge.concept_id);
+    if (concept.option >= 0) paper.options.add(concept.option);
+    return {source: paper, target: concept, data: edge};
+  });
+  // 选项概念固定在不同方位，使「方向对比」在图上直接可见。
+  const anchors = [[0.2, 0.5], [0.8, 0.5], [0.5, 0.15]];
+  nodes.filter(node => node.option >= 0).forEach(node => {
+    const [ax, ay] = anchors[node.option % anchors.length];
+    node.ax = ax * width; node.ay = ay * height; node.x = node.ax; node.y = node.ay;
+  });
+  mapState = {run, nodes, links, width, height, pinned: null, dragging: null, frame: 0};
+  buildMapSvg();
+  simulate(true);
+  renderLegend(run, insight);
+  const optionCount = options.length;
+  document.getElementById("intent-map-note").textContent =
+    `${graph.papers.length} 篇候选、${graph.concepts.length} 个研究概念、${links.length} 条原文证据边` +
+    (optionCount ? `；高亮的 ${optionCount} 个概念就是本轮澄清的选项。` : "；本轮未提问，图中展示候选池里的主要研究方向。");
+  show("intent-map", true);
+}
+
+function nodeRadius(node) {
+  if (node.kind === "concept") return node.option >= 0 ? 15 : 8 + Math.min(6, node.data.papers);
+  return node.data.initial_rank <= 10 ? 8 : 5.5;
+}
+
+function simulate(animate) {
+  const state = mapState;
+  const {nodes, links, width, height} = state;
+  const step = alpha => {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        let dx = a.x - b.x, dy = a.y - b.y;
+        let distance = Math.hypot(dx, dy) || 0.01;
+        const strength = (a.kind === "concept" && b.kind === "concept" ? 5200 : 900) / (distance * distance);
+        dx /= distance; dy /= distance;
+        a.vx += dx * strength * alpha; a.vy += dy * strength * alpha;
+        b.vx -= dx * strength * alpha; b.vy -= dy * strength * alpha;
+        const minimum = nodeRadius(a) + nodeRadius(b) + 6;
+        if (distance < minimum) {
+          const push = (minimum - distance) / 2;
+          a.x += dx * push; a.y += dy * push; b.x -= dx * push; b.y -= dy * push;
+        }
+      }
+    }
+    for (const link of links) {
+      const dx = link.target.x - link.source.x, dy = link.target.y - link.source.y;
+      const distance = Math.hypot(dx, dy) || 0.01;
+      const force = (distance - 70) * 0.02 * alpha * (link.data.field === "title" ? 1.4 : 1);
+      link.source.vx += dx / distance * force; link.source.vy += dy / distance * force;
+      link.target.vx -= dx / distance * force * 0.3; link.target.vy -= dy / distance * force * 0.3;
+    }
+    for (const node of nodes) {
+      if (node === state.dragging) { node.vx = node.vy = 0; continue; }
+      const tx = node.ax ?? width / 2, ty = node.ay ?? height / 2;
+      const pull = node.ax !== undefined ? 0.08 : 0.012;
+      node.vx += (tx - node.x) * pull * alpha; node.vy += (ty - node.y) * pull * alpha;
+      node.vx *= 0.82; node.vy *= 0.82;
+      node.x = Math.max(24, Math.min(width - 24, node.x + node.vx));
+      node.y = Math.max(22, Math.min(height - 22, node.y + node.vy));
+    }
+  };
+  cancelAnimationFrame(state.frame);
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!animate || reduce) { for (let i = 0; i < 320; i++) step(1 - i / 340); drawMap(); return; }
+  let tick = 0;
+  const loop = () => {
+    for (let k = 0; k < 3; k++) step(Math.max(0.05, 1 - tick / 240));
+    tick += 3;
+    drawMap();
+    if (tick < 300 && mapState === state) state.frame = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+function buildMapSvg() {
+  const state = mapState;
+  const svg = document.getElementById("intent-map-svg");
+  svg.replaceChildren();
+  const linkLayer = svgNode("g", {}, "map-links");
+  const nodeLayer = svgNode("g", {}, "map-nodes");
+  svg.append(linkLayer, nodeLayer);
+  for (const link of state.links) {
+    link.el = svgNode("line", {}, `map-link${link.target.option >= 0 ? ` opt-${link.target.option}` : ""}${link.data.field === "title" ? " title" : ""}`);
+    linkLayer.append(link.el);
+  }
+  for (const node of state.nodes) {
+    const group = svgNode("g", {tabindex: "0", role: "button"}, `map-node ${node.kind}`);
+    if (node.kind === "concept") {
+      if (node.option >= 0) group.classList.add("option", `opt-${node.option}`);
+      group.append(svgNode("circle", {r: nodeRadius(node)}));
+      const label = svgNode("text", {y: nodeRadius(node) + 13, "text-anchor": "middle"});
+      label.textContent = shortTitle(glossary(node.data.label) || node.data.label, 18);
+      group.append(label);
+      group.setAttribute("aria-label", `概念 ${conceptLabel(node.data.label)}，${node.data.papers} 篇论文提及`);
+    } else {
+      const optionsHit = [...node.options];
+      if (optionsHit.length === 1) group.classList.add(`opt-${optionsHit[0]}`);
+      if (optionsHit.length > 1) group.classList.add("mixed");
+      if (node.data.initial_rank <= 10) group.classList.add("top");
+      group.append(svgNode("circle", {r: nodeRadius(node)}));
+      if (node.data.initial_rank <= 10) {
+        const label = svgNode("text", {dy: "0.35em", "text-anchor": "middle"}, "rank-label");
+        label.textContent = node.data.initial_rank;
+        group.append(label);
+      }
+      group.setAttribute("aria-label", `论文：${node.data.title}，初始第 ${node.data.initial_rank} 位`);
+    }
+    group.addEventListener("pointerenter", () => { if (!state.pinned) focusNode(node); });
+    group.addEventListener("pointerleave", () => { if (!state.pinned) focusNode(null); });
+    group.addEventListener("focus", () => focusNode(node));
+    group.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); togglePin(node); } });
+    group.addEventListener("pointerdown", event => startDrag(event, node));
+    node.el = group;
+    nodeLayer.append(group);
+  }
+}
+
+function drawMap() {
+  for (const link of mapState.links) {
+    link.el.setAttribute("x1", link.source.x.toFixed(1)); link.el.setAttribute("y1", link.source.y.toFixed(1));
+    link.el.setAttribute("x2", link.target.x.toFixed(1)); link.el.setAttribute("y2", link.target.y.toFixed(1));
+  }
+  for (const node of mapState.nodes) node.el.setAttribute("transform", `translate(${node.x.toFixed(1)} ${node.y.toFixed(1)})`);
+}
+
+function startDrag(event, node) {
+  const state = mapState;
+  const svg = document.getElementById("intent-map-svg");
+  const startX = event.clientX, startY = event.clientY;
+  let moved = false;
+  const point = e => {
+    const box = svg.getBoundingClientRect();
+    return [(e.clientX - box.left) / box.width * state.width, (e.clientY - box.top) / box.height * state.height];
+  };
+  const move = e => {
+    if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 4) return;
+    moved = true;
+    state.dragging = node;
+    [node.x, node.y] = point(e);
+    if (node.ax !== undefined) { node.ax = node.x; node.ay = node.y; }
+    drawMap();
+  };
+  const up = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    state.dragging = null;
+    if (!moved) togglePin(node);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+}
+
+function togglePin(node) {
+  mapState.pinned = mapState.pinned === node ? null : node;
+  focusNode(mapState.pinned);
+}
+
+function focusNode(node) {
+  const state = mapState;
+  if (!state) return;
+  const svg = document.getElementById("intent-map-svg");
+  const neighbors = new Set(node ? [node] : []);
+  for (const link of state.links) {
+    const hit = node && (link.source === node || link.target === node);
+    link.el.classList.toggle("active", !!hit);
+    if (hit) { neighbors.add(link.source); neighbors.add(link.target); }
+  }
+  svg.classList.toggle("focused", !!node);
+  for (const item of state.nodes) item.el.classList.toggle("active", neighbors.has(item));
+  renderMapDetail(node);
+}
+
+function highlightOption(optionId) {
+  if (!mapState || mapState.pinned) return;
+  const node = optionId ? mapState.nodes.find(item => item.kind === "concept" && item.data.option_id === optionId) : null;
+  focusNode(node || null);
+}
+
+function renderMapDetail(node) {
+  const detail = document.getElementById("intent-map-detail");
+  const tip = document.getElementById("intent-map-tip");
+  detail.replaceChildren();
+  if (!node) {
+    detail.append(element("p", "把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再次点击取消。可拖动节点。", "intent-map-hint"));
+    tip.hidden = true;
+    return;
+  }
+  const run = mapState.run;
+  const edges = mapState.links.filter(link => link.source === node || link.target === node);
+  if (node.kind === "concept") {
+    tip.textContent = `${conceptLabel(node.data.label)} · ${node.data.papers} 篇`;
+    detail.append(element("p", node.option >= 0 ? `澄清选项 ${node.option + 1}` : roleName(node.data.role), "detail-kicker"));
+    detail.append(element("h4", conceptLabel(node.data.label)));
+    detail.append(element("p", `被 ${edges.length} 篇候选论文的标题或摘要提及。`, "detail-note"));
+    const list = element("ul", undefined, "detail-list");
+    edges.slice().sort((a, b) => a.source.data.initial_rank - b.source.data.initial_rank).slice(0, 4).forEach(link => {
+      const item = element("li");
+      item.append(element("strong", `#${link.source.data.initial_rank} ${shortTitle(link.source.data.title, 60)}`));
+      item.append(element("blockquote", shortTitle(link.data.quote, 150)));
+      list.append(item);
+    });
+    detail.append(list);
+  } else {
+    const finalRank = node.final;
+    tip.textContent = `#${node.data.initial_rank} ${shortTitle(node.data.title, 60)}`;
+    detail.append(element("p", rerankActive(run) && finalRank ? `初始第 ${node.data.initial_rank} 位 → 现在第 ${finalRank} 位` : `初始第 ${node.data.initial_rank} 位`, "detail-kicker"));
+    detail.append(element("h4", node.data.title));
+    const chips = element("div", undefined, "detail-chips");
+    edges.forEach(link => chips.append(element("span", glossary(link.target.data.label) || link.target.data.label,
+      `concept-chip${link.target.option >= 0 ? ` opt-${link.target.option}` : ""}`)));
+    detail.append(chips);
+  }
+  tip.hidden = false;
+}
+
+const roleName = role => ({method: "研究方法", goal: "研究目标", task: "任务", application: "应用领域", partition: "数据划分"}[role] || "共享短语");
+
+function renderLegend(run, insight) {
+  const legend = document.getElementById("intent-map-legend");
+  legend.replaceChildren();
+  const options = run.decision?.options || [];
+  options.forEach((option, index) => {
+    const row = element("span", undefined, `legend-item opt-${index}`);
+    row.append(element("span", undefined, "legend-dot"), element("span", optionLabel(option, run)));
+    row.addEventListener("mouseenter", () => highlightOption(option.option_id));
+    row.addEventListener("mouseleave", () => highlightOption(null));
+    legend.append(row);
+  });
+  if (options.length > 1) {
+    const mixed = element("span", undefined, "legend-item mixed");
+    mixed.append(element("span", undefined, "legend-dot"), element("span", "同时涉及多个方向"));
+    legend.append(mixed);
+  }
+  for (const [className, text] of [["legend-concept", "其他研究概念"], ["legend-paper", "候选论文（数字为初始名次）"]]) {
+    const row = element("span", undefined, `legend-item ${className}`);
+    row.append(element("span", undefined, "legend-dot"), element("span", text));
+    legend.append(row);
+  }
+  legend.append(element("p", `B 算法配置：${insight.profile}`, "legend-profile"));
+}
+
+/* ---- 名次流向：澄清前后前十名的斜率图 ---- */
+
+function renderRankFlow(run) {
+  const figure = document.getElementById("rank-flow");
+  const svg = document.getElementById("rank-flow-svg");
+  svg.replaceChildren();
+  if (!rerankActive(run) || !compareMode) { figure.hidden = true; return; }
+  const papers = candidateMap(run);
+  const top = 10;
+  const initial = run.initial_order.slice(0, top), final = run.final_order.slice(0, top);
+  const ids = [...new Set([...initial, ...final])];
+  const width = 720, rowHeight = 26, height = (top + 1) * rowHeight + 16, left = 60, right = width - 60;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const y = rank => 18 + (Math.min(rank, top + 1) - 1) * rowHeight;
+  const header = svgNode("g", {}, "flow-head");
+  for (const [x, text, anchor] of [[left, "澄清前", "end"], [right, "澄清后", "start"]]) {
+    const label = svgNode("text", {x, y: 10, "text-anchor": anchor});
+    label.textContent = text;
+    header.append(label);
+  }
+  for (const [x, anchor] of [[left - 4, "end"], [right + 4, "start"]]) {
+    const outside = svgNode("text", {x, y: y(top + 1) + 10, "text-anchor": anchor});
+    outside.textContent = "十名外";
+    header.append(outside);
+  }
+  svg.append(header);
+  for (const id of ids) {
+    const from = run.initial_order.indexOf(id) + 1, to = run.final_order.indexOf(id) + 1;
+    const delta = from - to;
+    const tone = delta > 0 ? "up" : delta < 0 ? "down" : "same";
+    const group = svgNode("g", {}, `flow-line ${tone}`);
+    const y1 = y(from) + 6, y2 = y(to) + 6;
+    group.append(svgNode("path", {d: `M${left + 8},${y1} C${width / 2},${y1} ${width / 2},${y2} ${right - 8},${y2}`}));
+    group.append(svgNode("circle", {cx: left + 8, cy: y1, r: 4}), svgNode("circle", {cx: right - 8, cy: y2, r: 4}));
+    if (from > top) { const t = svgNode("text", {x: left + 16, y: y1 - 3}, "flow-outside"); t.textContent = `#${from}`; group.append(t); }
+    if (from <= top) { const t = svgNode("text", {x: left - 4, y: y1 + 4, "text-anchor": "end"}); t.textContent = from; group.append(t); }
+    if (to <= top) { const t = svgNode("text", {x: right + 4, y: y2 + 4}); t.textContent = `${to}${delta > 0 ? ` ↑${delta}` : delta < 0 ? ` ↓${-delta}` : ""}`; group.append(t); }
+    const title = svgNode("title");
+    title.textContent = `${papers.get(id)?.paper.title || id}：第 ${from} 位 → 第 ${to} 位`;
+    group.append(title);
+    svg.append(group);
+  }
+  const entered = final.filter(id => !initial.includes(id)).length;
+  document.getElementById("rank-flow-note").textContent =
+    `左侧为澄清前前十，右侧为澄清后前十；${entered} 篇论文从十名外进入前十。绿色上升，红色下降。`;
+  figure.hidden = false;
 }
 
 /* ---- 交互动作 ---- */
@@ -594,6 +1130,8 @@ async function search(event) {
   show("clarification", false);
   show("results", false);
   show("status-bar", false);
+  insightToken++;
+  mapState = null;
   show("welcome", false);
   show("steps", true);
   setStep(0);
@@ -702,6 +1240,15 @@ byId("filter-clear").addEventListener("click", () => {
 byId("view-single").addEventListener("click", () => setView(false));
 byId("view-compare").addEventListener("click", () => setView(true));
 byId("graph-open").addEventListener("click", openGraph);
+byId("intent-map-toggle").addEventListener("click", event => {
+  const body = byId("intent-map-body");
+  body.hidden = !body.hidden;
+  event.currentTarget.textContent = body.hidden ? "展开" : "收起";
+  event.currentTarget.setAttribute("aria-expanded", String(!body.hidden));
+});
+byId("intent-map-relayout").addEventListener("click", () => {
+  if (currentRun && currentInsight) renderIntentMap(currentRun, currentInsight);
+});
 byId("navigation-open").addEventListener("click", () => byId("navigation-dialog").showModal());
 byId("sidebar-graph-btn").addEventListener("click", () => {
   byId("navigation-dialog").close();
