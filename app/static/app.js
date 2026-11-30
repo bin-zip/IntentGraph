@@ -21,6 +21,23 @@ const TRANSLATIONS = {
 const translate = value => TRANSLATIONS[value] || value;
 /* B 方向词表的固定中文译名：本地翻译模型缺失或译得生硬时优先使用，不改变运行记录。 */
 const GLOSSARY = {
+  "bits back": "比特回传编码", "intermediate representations": "中间表示", "sequence tagging": "序列标注",
+  "translation evaluation": "翻译评测", "long text": "长文本", "nested named entity": "嵌套命名实体",
+  "commit message": "提交信息", "dialogue breakdowns": "对话中断", "instruction generation": "指令生成",
+  "policy text": "隐私政策文本", "automatic text summarization": "自动文本摘要", "time series": "时间序列",
+  "recognition rates": "识别率", "word segmentation": "分词", "global correspondence": "全局对应",
+  "fact-checked claims": "已核查声明", "debiasing techniques": "去偏方法", "comprehension tests": "阅读理解测验",
+  "base completion": "知识库补全", "time-aware": "时间感知", "logical rules": "逻辑规则",
+  "forward transfer": "前向迁移", "visual tokenization": "视觉分词", "retrieval-augmented": "检索增强",
+  "novelty detection": "新颖性检测", "causal reasoning": "因果推理", "chinese reading comprehension": "中文阅读理解",
+  "tracking challenge": "追踪评测挑战", "writing prompts": "写作提示", "learner corpora": "学习者语料",
+  "translation pair": "翻译语对", "quality estimation": "质量估计", "rhetorical roles": "修辞角色",
+  "dialogue history": "对话历史", "user profiles": "用户画像", "microblog post": "微博帖子",
+  "lexical conceptual structure": "词汇概念结构", "word similarity": "词语相似度", "static embeddings": "静态词向量",
+  "key information": "关键信息", "active retrieval": "主动检索", "hallucination detection": "幻觉检测",
+  "long input": "长输入", "bert compression": "BERT 压缩", "repository-level code": "仓库级代码",
+  "essay scoring": "作文评分", "self-supervised": "自监督", "neuro-symbolic": "神经符号",
+  "rich documents": "富格式文档", "bias calibration": "偏差校准",
   "random fields": "随机场", "intermediate layer": "中间层", "code-mixed": "语码混合", "sentiment scores": "情感分数",
   "posterior averaging": "后验平均", "ensemble distillation": "集成蒸馏", "adversarial text": "对抗文本",
   "function approximation": "函数逼近", "modality-specific": "模态特定", "semantic analysis": "语义分析",
