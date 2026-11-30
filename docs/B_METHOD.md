@@ -20,6 +20,68 @@ flowchart LR
 
 文献中的字面对应可自动检查，证据是否支持整个选项需要人工复核。方法借鉴科研文献关键短语抽取、开放域澄清评价和提问价值建模。 [PositionRank](https://aclanthology.org/P17-1102/) · [Qulac](https://arxiv.org/abs/1907.06554) · [Rao 与 Daumé](https://aclanthology.org/P18-1255/)
 
+## b-v2：面向自由检索的选项质量（2026-11-30）
+
+b-v1 的方向词表围绕开发集的三个主题。全库或 Acemap 自由检索时，许多选项来自单篇标题里的 “via / using X” 短语，出现 “Explicitly Excluding”“Large Language” 这类截断或空泛的标签。`b-v2` 在不改变打分公式和阈值的前提下做了三处修改，现为默认配置：
+
+1. **扩充方向词表**：在方法、目标、任务、应用四个维度加入约 170 个计算机科学常见方向（如关系抽取、思维链、指令微调、校准、社交媒体）。“natural language processing” 在计算机论文库中属于背景领域，不再作为选项。
+2. **过滤截断与空泛短语**：全大写标题里的标签改为首字母大写（如 IN-CONTEXT LEARNING → In-Context Learning），原文引文不变。标题线索短语若停在 model / network / framework 等中心词之前（短语被截断），或以 perspective / information / paradigm 等空泛词结尾，则丢弃。
+3. **线索短语需要复现**：不在词表中、只靠标题线索得到的短语，至少要在两篇主题相关论文中出现才可作为选项。
+
+`b-v1` 原样保留，`Clarifier(profile="b-v1")` 或 `b_evaluate.py propose --profile b-v1` 可复现上文和 `results/b_development.json` 的开发结果。提案文件记录 `b_profile`，应用的 `config_version` 也包含该配置。
+
+下表是在 ACL Anthology 2021–2024 主会与 Findings 的 13,462 篇论文（标题与摘要，仅用于本地检查）上，BM25 取前 30 篇后两个配置给出的选项。表格只用于检查选项是否可读，不代表排序质量。可用 `python scripts/b_compare_profiles.py --papers <papers.jsonl>` 在项目全库上重跑。
+
+| 查询 | b-v1 选项 | b-v2 选项 |
+| --- | --- | --- |
+| model compression | Quantization / Pruning | Quantization / Pruning |
+| language model compression | Quantization / Bayesian Optimization | Faithfulness / Fairness |
+| retrieval augmented generation | Question Answering / Code generation | Question Answering / Code generation |
+| hallucination in large language models | Vision-Guided Direct Preference Optimization / Internal States | Attention Mechanism / Active Learning |
+| machine translation | Domain Adaptation / Robustness | Domain Adaptation / Robustness |
+| question answering | Contrastive Learning / Targeted Fact Extraction | Data Augmentation / Chain-of-Thought |
+| text summarization | BRIO Training Paradigm / Reinforcement Learning | Calibration / Uncertainty Estimation |
+| named entity recognition | Explicitly Excluding / Fine-tuning | In-context Learning / Graph Neural Networks |
+| knowledge distillation | Contrastive Learning / Calibrated Activation Boundary Distillation | Speech Translation / Text Classification |
+| code generation | Online Modification / Comment Perspective | Instruction Tuning / Diffusion Model |
+| sentiment analysis | Contrastive Learning / Machine Translation | Contrastive Learning / Self-training |
+| dialogue systems | Natural Language Processing / Conversational Systems | Conversational Systems / Healthcare |
+| prompt learning | Contrastive Learning / Fine-tuning | Few-Shot Learning / Contrastive Learning |
+| information extraction | Span-extractive Perspective / Reinforcement Learning | Event Extraction / Relation Extraction |
+| federated learning | Fine-tuning / Prompt Tuning | Text Classification / Named Entity Recognition |
+| data augmentation | Contrastive Learning / Slot Information | Text Classification / Named Entity Recognition |
+| instruction tuning | （不提问） | Alignment / Diversity |
+| low resource languages | Machine Translation / Fine-Tuning | Machine Translation / Named Entity Recognition |
+| adversarial attacks on NLP models | Label Smoothing / Randomizing Latent Representations | Adversarial training / Ensemble |
+| privacy in language models | Differential Privacy / Activation Patching | Federated Learning / Fine-Tuning |
+| reinforcement learning | Question Answering / Text Summarization | Named Entity Recognition / Question Answering |
+| graph neural networks | Contrastive Learning / Nearest Examples | Text Classification / Link Prediction |
+| speech recognition | Large Language / Maintaining Multi-Modality Alignment | Robustness / Alignment |
+| multimodal large language models | Prior-LLM Context Fusion / Prompt Tuning | Reasoning / Alignment |
+
+提问次数：b-v1 23/24，b-v2 24/24
+
+### 目标论文模拟（两套语料）
+
+没有人工标签时，用 `scripts/b_profile_eval.py simulate` 做 Qulac 式的答案重放：50 条宽泛查询各取前 30 篇候选，依次把每篇候选当作用户心里要找的论文（共 1,500 个目标）。模拟用户选择在目标论文标题或摘要中出现次数最多的选项，都不出现时选“先看全貌”。表中 MRR 为目标论文名次的倒数平均，“不提问”即初始排序。
+
+| 语料 | 配置 | 提问查询 | MRR | 目标在前十 | 名次上升 / 下降 | 提问时能作答 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 项目全库（64,183 篇） | 不提问 | 0/50 | 0.1332 | 33.3% | — | — |
+| 项目全库 | b-v1 | 36/50 | 0.1799 | 38.5% | 7.0% / 0.1% | 10.3% |
+| 项目全库 | **b-v2** | 44/50 | **0.1936** | **43.4%** | 15.1% / 1.9% | 20.0% |
+| ACL 测试库（13,462 篇） | 不提问 | 0/50 | 0.1332 | 33.3% | — | — |
+| ACL 测试库 | b-v1 | 43/50 | 0.1902 | 41.1% | 12.1% / 0.7% | 15.3% |
+| ACL 测试库 | **b-v2** | 47/50 | **0.2020** | **45.7%** | 18.2% / 1.5% | 21.7% |
+
+两套语料上 b-v2 都更好，代价是名次下降的目标从 0.1% 增到 1.9%（用户选了一个方向，而目标论文属于另一个方向）。这是模拟用户、词面作答规则下的结果，不能替代人工标签评测；有了与固定池匹配的人工标签后，用 `b_profile_eval.py pool --pool <固定池> --labels <标签>` 对比两种配置在每个选项上的 nDCG@10。
+
+曾试过两种更严格的变体，在 ACL 测试库上都没有留下：所有选项至少两篇论文支撑（提问降到 37/50，MRR 0.192）；按选项覆盖的候选比例加权（MRR 0.205，提升太小，且与模拟用户的作答规则有循环之嫌）。
+
+### 可解释视图
+
+`intentgraph.insight.concept_map` 把同一张论文—概念图压缩为最多 16 个概念节点：先放澄清选项，再放有维度的研究方向，最后用共享短语补足。每条边都带原文引文。页面通过 `GET /api/insight/<run_id>` 取得概念图、每个选项的预览排序（同一重排器预先计算）以及提问分数和阈值。这个接口只做解释，不写入运行记录，也不改变排序。
+
 ## 复现开发结果
 
 Python 3.11 可运行词法版本和测试。开发脚本每个主题取 arXiv 检索的前 40 条，再用 TF-IDF 取每条查询的前 30 篇。XML 缓存和候选文件的 SHA-256 记录在结果中。从 API 重新下载时论文版本与排序可能变化。 [arXiv API](https://info.arxiv.org/help/api/user-manual.html) · [五条决策与对照结果](../results/b_development.json)

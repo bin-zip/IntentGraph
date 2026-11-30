@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from intentgraph import evaluation, reranking
 from intentgraph.clarification import DEFAULT, analyze, apply_policy
-from intentgraph.concepts import cosine, text_vectors, vector, weighted
+from intentgraph.concepts import PROFILES, cosine, text_vectors, vector, weighted
 from intentgraph.task_prep import load_frozen_pool
 from intentgraph.llm_clarification import (
     PROMPT_VERSION, ModelError, OpenAICompatible, direct_decision, formulate,
@@ -58,6 +58,7 @@ def model_for_environment():
 
 
 def proposals(args):
+    profile = getattr(args, "profile", DEFAULT.profile)
     source, source_hash = load_cases(args)
     embeddings = read(args.embeddings) if args.embeddings else None
     complete = model_for_environment() if args.llm else None
@@ -77,7 +78,7 @@ def proposals(args):
             (False, ("semantic_always_ask", "semantic_only")),
         ):
             start = perf_counter()
-            proposal = analyze(query, candidates, use_graph=graph, embeddings=embeddings)
+            proposal = analyze(query, candidates, use_graph=graph, embeddings=embeddings, profile=profile)
             for policy in policies:
                 arms[policy] = {
                     "status": "ok", "decision": apply_policy(proposal, policy, threshold),
@@ -114,7 +115,7 @@ def proposals(args):
         cases.append({"query_id": query["query_id"], "arms": arms})
     write(args.output, {
         "dataset_version": source["dataset_version"], "cases_sha256": source_hash,
-        "threshold": threshold,
+        "threshold": threshold, "b_profile": profile,
         "calibration_sha256": digest(args.calibration) if args.calibration else None,
         "embedding_sha256": digest(args.embeddings) if args.embeddings else None,
         "cases": cases,
@@ -444,6 +445,8 @@ def main():
     propose.add_argument("--calibration", type=Path)
     propose.add_argument("--embeddings", type=Path, help="JSON object from paper ID to embedding")
     propose.add_argument("--llm", action="store_true")
+    propose.add_argument("--profile", choices=PROFILES, default=DEFAULT.profile,
+                         help="B vocabulary/filters; b-v1 reproduces the documented development results")
     scoring = sub.add_parser("score")
     scoring.add_argument("--proposals", type=Path, required=True)
     scoring.add_argument("--judgments", type=Path, required=True)

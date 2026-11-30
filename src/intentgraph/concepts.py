@@ -49,6 +49,84 @@ ROLE_PHRASES = {
         "robotics", "natural language processing", "conversational systems", "engineering design",
     ),
 }
+# b-v2 adds common computer-science directions so free-form searches over the
+# full corpus or Acemap find recognisable options more often. b-v1 keeps the
+# exact vocabulary behind the documented development results.
+EXTRA_ROLE_PHRASES = {
+    "method": (
+        "graph neural network", "diffusion model", "data augmentation",
+        "adversarial training", "active learning", "meta learning", "transfer learning",
+        "few shot learning", "zero shot learning", "chain of thought", "instruction tuning",
+        "low rank adaptation", "adapter", "mixture of experts", "retrieval augmented generation",
+        "curriculum learning", "multi task learning", "self supervised learning",
+        "semi supervised learning", "unsupervised learning", "preference optimization",
+        "reinforcement learning from human feedback", "prompt engineering", "synthetic data",
+        "knowledge graph", "continual learning", "federated learning", "attention mechanism",
+        "variational autoencoder", "generative adversarial network",
+        "pre training", "pretraining", "data selection", "beam search", "decoding strategy",
+        "sparse attention", "early exit", "speculative decoding", "model merging", "ensemble",
+        "graph convolution", "contrastive decoding", "self consistency", "multi agent",
+        "tool learning", "self reflection", "human feedback", "weak supervision",
+        "distant supervision", "back translation", "masked language modeling", "word embedding",
+        "convolutional neural network", "recurrent neural network", "lstm", "bayesian inference",
+        "gradient descent", "evolutionary algorithm", "monte carlo tree search", "imitation learning",
+        "offline reinforcement learning", "policy gradient", "q learning", "neural architecture search",
+    ),
+    "goal": (
+        "efficiency", "calibration", "explainability", "safety", "toxicity", "social bias",
+        "generalization", "faithfulness", "scalability", "uncertainty estimation", "data efficiency",
+        "memory efficiency", "long context", "alignment", "jailbreak", "factuality",
+        "out of distribution", "compositional generalization", "sample efficiency", "convergence",
+        "trustworthiness", "controllability", "diversity", "consistency", "accessibility",
+    ),
+    "task": (
+        "machine translation", "named entity recognition", "sentiment analysis",
+        "text classification", "relation extraction", "dialogue generation", "speech recognition",
+        "image captioning", "visual question answering", "semantic parsing", "fact checking",
+        "commonsense reasoning", "mathematical reasoning", "text generation", "document retrieval",
+        "event extraction", "entity linking", "natural language inference", "reading comprehension",
+        "summarization", "speech translation", "text to sql", "keyphrase extraction",
+        "stance detection", "hate speech detection", "misinformation detection", "paraphrase generation",
+        "grammatical error correction", "dependency parsing", "coreference resolution",
+        "image classification", "object detection", "semantic segmentation", "link prediction",
+        "node classification", "recommendation", "anomaly detection", "time series forecasting",
+        "text to image generation", "story generation", "data to text generation",
+    ),
+    "application": (
+        "biomedical", "clinical", "legal", "education", "social media", "e commerce",
+        "mental health", "news articles", "autonomous driving", "low resource languages",
+        "scientific discovery", "customer service", "cybersecurity", "climate", "law",
+        "medicine", "drug discovery", "electronic health records", "smart contracts",
+        "internet of things", "recommender systems", "search engines", "programming",
+    ),
+}
+# Cue phrases that stop right before one of these nouns are truncated
+# ("using large language [models]") or name no research direction.
+TRUNCATING_HEADS = {
+    "model", "network", "framework", "approach", "method", "algorithm", "learning",
+    "task", "dataset", "system", "technique", "architecture", "pipeline",
+}
+GENERIC_HEADS = {
+    "perspective", "information", "state", "paradigm", "view", "lens", "way", "manner",
+    "strategy", "mechanism", "signal", "modification", "excluding", "insight", "cue", "aspect",
+    "factor", "level", "setting", "principle", "process", "scheme", "module", "unit",
+}
+# Background fields of the whole computer-science corpus, not a direction.
+V2_EXCLUDED = {"natural language processing"}
+PROFILES = ("b-v1", "b-v2")
+DEFAULT_PROFILE = "b-v2"
+
+
+def role_vocabulary(profile: str) -> dict[str, tuple[str, ...]]:
+    if profile not in PROFILES:
+        raise ValueError(f"unknown B profile: {profile}")
+    if profile == "b-v1":
+        return ROLE_PHRASES
+    return {role: tuple(p for p in ROLE_PHRASES.get(role, ()) + EXTRA_ROLE_PHRASES.get(role, ())
+                        if p not in V2_EXCLUDED)
+            for role in ROLE_PHRASES.keys() | EXTRA_ROLE_PHRASES.keys()}
+
+
 ROLE_CUE = re.compile(
     r"\b(?P<cue>using|via|based on|in the context of)\s+"
     r"(?:(?:a|an|the)\s+)?(?P<phrase>[\w-]+(?:\s+[\w-]+)*)",
@@ -126,6 +204,7 @@ class Concept:
     mentions: dict[int, Mention] = field(default_factory=dict)
     roles: Counter[str] = field(default_factory=Counter)
     aliases: set[tuple[str, ...]] = field(default_factory=set)
+    typed: bool = False
 
     @property
     def label(self) -> str:
@@ -148,31 +227,38 @@ def quote_for(text: str, start: int, end: int) -> str:
     return text[offset:end+(cut if cut >= 0 else len(right))].strip()
 
 
-def role_cues(text: str) -> dict[tuple[str, ...], str]:
+def role_cues(text: str, strict: bool = False) -> dict[tuple[str, ...], str]:
     cues = {}
     for match in ROLE_CUE.finditer(text):
         cue = match["cue"].casefold()
         words = tokens(match["phrase"])
         term = []
+        stop_word = None
         for word in words:
             if word in STOP or word in {"that", "via", "achieve", "improve", "address", "enable"}:
+                stop_word = word
                 break
             term.append(word)
+        if strict and term and (stop_word in TRUNCATING_HEADS or term[-1] in GENERIC_HEADS):
+            continue
         if 2 <= len(term) <= MAX_CUE_WORDS and term[-1] not in {"federated", "deep", "large", "augmented"}:
             cues[tuple(term)] = "application" if cue == "in the context of" else "method"
     return cues
 
 
-def extract_concepts(candidates: list[Candidate]) -> tuple[list[Concept], list[dict[str, float]]]:
+def extract_concepts(
+    candidates: list[Candidate], profile: str = "b-v1",
+) -> tuple[list[Concept], list[dict[str, float]]]:
     papers = [row["paper"] for row in candidates]
     aliases = acronym_aliases(papers)
-    typed = {tokens(p): role for role, phrases in ROLE_PHRASES.items() for p in phrases}
+    strict = profile != "b-v1"
+    typed = {tokens(p): role for role, phrases in role_vocabulary(profile).items() for p in phrases}
     concepts: dict[tuple[str, ...], Concept] = {}
     max_words = max(3, *(len(term) for term in typed))
     for index, paper in enumerate(papers):
         for name in ("title", "abstract"):
             text = paper[name]
-            cues = role_cues(text) if name == "title" else {}
+            cues = role_cues(text, strict) if name == "title" else {}
             matches = list(WORD.finditer(text))
             width = max(max_words, max(map(len, cues), default=0))
             for i, first in enumerate(matches):
@@ -198,6 +284,7 @@ def extract_concepts(candidates: list[Candidate]) -> tuple[list[Concept], list[d
                         continue
                     concept = concepts.setdefault(key, Concept(key))
                     concept.aliases.add(surface)
+                    concept.typed = concept.typed or key in typed
                     weight = 1.0 if name == "title" else 0.36 / (1 + first.start() / 1500)
                     previous = concept.mentions.get(index)
                     label = " ".join(phrase.split())

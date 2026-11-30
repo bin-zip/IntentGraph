@@ -99,6 +99,7 @@
             </div>
             <span class="tag">仅此一问</span>
           </div>
+          <div id="ask-meter" class="ask-meter in-card" hidden></div>
           <div id="options" class="option-grid"></div>
           <div class="clarification-footer">
             <p id="choice-progress" role="status" hidden>正在根据你的选择重排…</p>
@@ -138,6 +139,30 @@
         </div>
       </div>
 
+      <section id="intent-map" class="intent-map surface" aria-labelledby="intent-map-title" hidden>
+        <header class="intent-map-head">
+          <span class="heading-icon"><svg class="icon" aria-hidden="true"><use href="#icon-graph"/></svg></span>
+          <div>
+            <p class="section-kicker">INTENT GRAPH</p>
+            <h3 id="intent-map-title">意图图谱：候选论文与研究概念</h3>
+            <p id="intent-map-note" class="intent-map-note"></p>
+          </div>
+          <button id="intent-map-toggle" class="button quiet" type="button" aria-expanded="true" aria-controls="intent-map-body">收起</button>
+        </header>
+        <div id="intent-map-body" class="intent-map-body">
+          <div class="intent-map-canvas">
+            <svg id="intent-map-svg" role="img" aria-label="候选论文与研究概念的关系图" viewBox="0 0 720 460"></svg>
+            <div id="intent-map-tip" class="intent-map-tip" role="status" hidden></div>
+            <button id="intent-map-relayout" class="intent-map-relayout" type="button" title="重新布局">重新布局</button>
+          </div>
+          <aside class="intent-map-side">
+            <div id="intent-map-legend" class="intent-map-legend"></div>
+            <div id="decision-meter" class="ask-meter"></div>
+            <div id="intent-map-detail" class="intent-map-detail"><p class="intent-map-hint">把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再次点击取消。可拖动节点。</p></div>
+          </aside>
+        </div>
+      </section>
+
       <div class="results-layout">
         <div class="results-main">
           <p id="filter-status" class="filter-status" hidden></p>
@@ -147,6 +172,10 @@
             <button type="button" id="initial-order">初始排序</button>
           </div>
           <ol id="paper-list" class="paper-list"></ol>
+          <figure id="rank-flow" class="rank-flow surface" hidden>
+            <figcaption><strong>名次流向</strong><span id="rank-flow-note">左侧为澄清前前十，右侧为澄清后前十；绿色上升，红色下降。</span></figcaption>
+            <svg id="rank-flow-svg" role="img" aria-label="澄清前后前十名的名次变化"></svg>
+          </figure>
           <div id="compare-view" class="compare-grid" hidden>
             <section class="compare-col" aria-labelledby="initial-label">
               <header class="compare-head">

@@ -16,6 +16,7 @@ from app.acemap import AcemapBackend
 from app.workflow import METHODS, StateError, Workflow
 from app.translation import LocalTranslator
 from intentgraph.retrieval import PROFILES
+from intentgraph.clarification import DEFAULT as DEFAULT_CLARIFIER
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
@@ -79,12 +80,15 @@ def make_server(workflow, address=("127.0.0.1", 8765)):
                         "sources": [{"id": item.mode, "label": item.label, "examples": item.examples}
                                     for item in workflow.backends.values()],
                         "translation_ready": bool(workflow.translator and workflow.translator.ready),
-                        "methods": list(METHODS), "evaluation_export": bool(backend.pools_sha256)})
+                        "methods": list(METHODS), "evaluation_export": bool(backend.pools_sha256),
+                        "clarifier_profile": DEFAULT_CLARIFIER.profile})
                 if path == "/api/health":
                     return self._send(200, {"status": "ok", "mode": workflow.backend.mode})
                 if path.startswith("/api/log/"):
                     run = workflow.get(path.removeprefix("/api/log/"))
                     return self._send(200, run, filename="intentgraph-" + run["run_id"] + ".json")
+                if path.startswith("/api/insight/"):
+                    return self._send(200, workflow.insight(path.removeprefix("/api/insight/")))
                 if path.startswith("/api/evaluation/"):
                     run_id = path.removeprefix("/api/evaluation/")
                     result = workflow.export_evaluation(run_id)

@@ -6,7 +6,7 @@ from math import isfinite, log, log2, sqrt
 import re
 from typing import Mapping, Sequence
 
-from .concepts import Concept, contains, cosine, extract_concepts, neighbor_matrix
+from .concepts import DEFAULT_PROFILE, PROFILES, Concept, contains, cosine, extract_concepts, neighbor_matrix
 from .concepts import text_vectors, tokens, vector, weighted
 from .contracts import Candidate, Decision, Option, Query
 from .text_processing import QUERY_BOILERPLATE, STOPWORDS
@@ -143,8 +143,10 @@ def score_question(facets: tuple[Facet, ...], document_weights: list[float]) -> 
 
 def analyze(
     query: Query, candidates: list[Candidate], *, use_graph: bool = True,
-    embeddings: Mapping[str, Sequence[float]] | None = None,
+    embeddings: Mapping[str, Sequence[float]] | None = None, profile: str = DEFAULT_PROFILE,
 ) -> Clarification:
+    if profile not in PROFILES:
+        raise ValueError(f"unknown B profile: {profile}")
     validate_candidates(candidates)
     if not query["text"].strip():
         raise ValueError("query text must be non-empty")
@@ -165,7 +167,7 @@ def analyze(
     if len(topical_papers) < 2:
         return Clarification("", [], {}, "Fewer than two candidates support the query topic.")
 
-    concepts, graph = extract_concepts(candidates)
+    concepts, graph = extract_concepts(candidates, profile)
     ranks = range(len(candidates))
     raw_weights = [(0.4 + relevance[i]) / log2(i + 2) for i in ranks]
     document_weights = [w / sum(raw_weights) for w in raw_weights]
@@ -185,6 +187,10 @@ def analyze(
         support = topical_papers.intersection(concept.mentions)
         in_title = any(concept.mentions[i].weight == 1.0 for i in support)
         if len(support) < 2 and not in_title:
+            continue
+        # b-v2: a phrase found only through a title cue ("... via X") must
+        # recur in at least two on-topic papers to count as a direction.
+        if profile != "b-v1" and not concept.typed and len(support) < 2:
             continue
         matches = [alias for alias in concept.aliases | {concept.key} if contains(query_terms, alias)]
         if matches:
@@ -222,7 +228,7 @@ def analyze(
                     continue
                 best_value = value
                 best = Clarification(
-                    QUESTIONS[role], render_options(query, options, reps), scores,
+                    QUESTIONS[role], render_options(query, options, reps, profile), scores,
                     f"Found {count} literature-supported directions for {role}.",
                 )
     if not best.options and specified_roles:
@@ -230,13 +236,24 @@ def analyze(
     return best
 
 
+def display_case(label: str) -> str:
+    """Soften labels copied from all-caps titles; short words stay as acronyms."""
+    if not label.isupper() or len(label) <= 5:
+        return label
+    small = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "via"}
+    return re.sub(r"[^\W\d_]+", lambda m: m.group() if len(m.group()) <= 3 and m.group().casefold() not in small
+                  else m.group().capitalize(), label)
+
+
 def render_options(
-    query: Query, facets: tuple[Facet, ...], reps: list[list[int]],
+    query: Query, facets: tuple[Facet, ...], reps: list[list[int]], profile: str = "b-v1",
 ) -> list[Option]:
     result = []
     for number, (facet, indices) in enumerate(zip(facets, reps), 1):
         label = facet.concept.label
         label = re.sub(r"\s+", " ", label).strip()
+        if profile != "b-v1":
+            label = display_case(label)
         evidence = [facet.concept.mentions[i].evidence for i in indices]
         result.append({
             "option_id": f"direction-{number}", "label": label[0].upper() + label[1:],
@@ -269,13 +286,14 @@ def apply_policy(proposal: Clarification, policy: str, threshold: float) -> Deci
 class Clarifier:
     threshold: float = 0.13
     embeddings: Mapping[str, Sequence[float]] | None = None
+    profile: str = DEFAULT_PROFILE
 
     def decide(self, query: Query, candidates: list[Candidate], policy: str = "selective") -> Decision:
         if policy not in POLICIES:
             raise ValueError(f"unknown clarification policy: {policy}")
         proposal = analyze(
             query, candidates, use_graph=policy in {"selective", "always_ask"},
-            embeddings=self.embeddings,
+            embeddings=self.embeddings, profile=self.profile,
         )
         return apply_policy(proposal, policy, self.threshold)
 

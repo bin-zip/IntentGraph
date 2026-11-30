@@ -257,6 +257,21 @@ class HttpTests(unittest.TestCase):
             self.assertIn("attachment", response.headers["Content-Disposition"])
             self.assertEqual(json.load(response), result)
 
+    def test_insight_previews_every_option_without_touching_the_run(self):
+        with self.request("/api/search", {"text": self.backend.examples[0]["text"]}) as response:
+            started = json.load(response)
+        with self.request("/api/insight/" + started["run_id"]) as response:
+            insight = json.load(response)
+        self.assertEqual(set(insight["previews"]), {"storage", "latency"})
+        self.assertEqual(insight["previews"]["latency"][0], "synthetic:p2")
+        self.assertEqual(insight["previews"]["storage"][0], "synthetic:p1")
+        self.assertIn("graph", insight)
+        self.assertGreater(insight["threshold"], 0)
+        self.assertEqual(self.flow.get(started["run_id"])["status"], "awaiting_choice")
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/insight/missing")
+        self.assertEqual(error.exception.code, 409)
+
     def test_stale_requests_hidden_fields_and_cross_origin_are_rejected(self):
         for path, body, headers, status in (
             ("/api/choice", {"run_id": "old", "action": "skip"}, None, 409),

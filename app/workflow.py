@@ -11,6 +11,8 @@ from time import perf_counter
 from uuid import uuid4
 
 from intentgraph.reranking import CONFIG, rerank, validate_inputs, validate_option
+from intentgraph.clarification import DEFAULT as DEFAULT_CLARIFIER
+from intentgraph.insight import concept_map
 from app.translation import HAN, TranslationError
 
 METHODS = ("selective", "always_ask", "semantic_only", "no_ask", "no_ask_rerank")
@@ -68,7 +70,8 @@ class Workflow:
 
     def _config_version(self, backend):
         versioned = {"reranker": CONFIG, "retrieval_profile": getattr(backend, "retrieval_profile", None),
-                     "translator": self.translator.version if self.translator else None}
+                     "translator": self.translator.version if self.translator else None,
+                     "clarifier": {"profile": DEFAULT_CLARIFIER.profile, "threshold": DEFAULT_CLARIFIER.threshold}}
         return "c-app-v1-" + sha256(json.dumps(versioned, sort_keys=True).encode()).hexdigest()[:12]
 
     def _save(self, run):
@@ -233,6 +236,30 @@ class Workflow:
             if run_id not in self.runs:
                 raise StateError("查询记录不存在或服务已重启。")
             return deepcopy(self.runs[run_id])
+
+    def insight(self, run_id):
+        """Explanatory extras for the page: never written into the run log or ranking.
+
+        Previews rerank the same pool for every option so the page can show
+        what each answer would change before the user picks one.
+        """
+        run = self.get(run_id)
+        if not run["candidates"]:
+            raise StateError("这次查询没有候选论文，无法生成意图图谱。")
+        decision = run["decision"] or {}
+        previews = {}
+        for option in decision.get("options", []):
+            ranking = self.ranker(deepcopy(run["query"]), deepcopy(run["candidates"]), deepcopy(option))
+            previews[option["option_id"]] = [row["paper_id"] for row in ranking]
+        try:
+            graph = concept_map(run["query"], run["candidates"], decision, profile=DEFAULT_CLARIFIER.profile)
+        except ValueError:
+            graph = {"papers": [], "concepts": [], "edges": []}
+        return {
+            "run_id": run_id, "graph": graph, "previews": previews,
+            "scores": decision.get("scores", {}), "threshold": DEFAULT_CLARIFIER.threshold,
+            "profile": DEFAULT_CLARIFIER.profile, "method": run["method"],
+        }
 
     def export_evaluation(self, run_id):
         run = self.get(run_id)
