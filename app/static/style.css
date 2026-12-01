@@ -379,6 +379,8 @@ body:not(.has-run) #workspace { flex:0; padding:0; }
 .search-hero .container { width:min(80%,940px); }
 .hero-intro { max-width:none; text-align:center; margin-bottom:30px; }
 .hero-intro h1 { font:700 32px/1.3 system-ui,sans-serif; }
+/* 副标题有 max-width，需要左右 auto 才会和居中的大标题对齐。 */
+.hero-intro > p:last-child { margin-inline:auto; }
 .search-card { padding:0; border:0; box-shadow:none; background:none; }
 .search-field { border-radius:999px; padding:8px 10px 8px 28px; background:#27282d; border-color:var(--line); gap:18px; flex-wrap:nowrap; }
 .search-field input { font-size:18px; }
