@@ -9,7 +9,11 @@ python app/server.py --papers data/processed/demo_corpus/papers.jsonl   # 本地
 # 或：python app/server.py --papers <papers.jsonl> --acemap              # 另加在线来源
 ```
 
-浏览器打开 http://127.0.0.1:8765。投影建议用浅色主题（右上角切换）和 1280px 以上宽度。演示前先把下面几条查询各跑一次，确认在你们的库里会提问，并记下效果最好的一条作为主线。
+Windows 上也可以直接双击 `app\start-demo.cmd`（中文版）或 `app\start-demo-en.cmd`（英文版），服务就绪后会自动打开浏览器。
+
+浏览器打开 http://127.0.0.1:8765/?lang=zh（中文版）或 http://127.0.0.1:8765/?lang=en（英文版）。两版只差界面文字，检索和澄清结果完全相同；演示中途也可以点右上角 “English / 中文” 原地切换，当前结果不会丢。投影建议用浅色主题（右上角切换）和 1280px 以上宽度。演示前先把下面几条查询各跑一次，确认在你们的库里会提问，并记下效果最好的一条作为主线。
+
+**中文查询。** 两版都可以直接输入中文，页面会显示实际英文检索词。下表的中文写法都会先按术语表译成与英文列相同的查询，结果一致，例如 `表格问答`、`对比学习`、`语言模型中的偏见`、`模型压缩综述`（不提问的对照）。
 
 ## 流程
 
@@ -31,16 +35,16 @@ python app/server.py --papers data/processed/demo_corpus/papers.jsonl   # 本地
 
 按预期收益从高到低排列。三簇聚类一列用来现场对比“同样问一次，聚类会问什么”。
 
-| 查询 | b-v4 给出的方向 | 预期收益 | 三簇聚类的选项 |
-| --- | --- | ---: | --- |
-| table question answering | 多跳 / 数值推理 / 开放域 | 0.158 | semantic / tabular / system |
-| contrastive learning | 句子嵌入 / 关系抽取 / 负样本 | 0.151 | Sentence / latent / Relation |
-| event extraction | 生物医学 / 论元抽取 / 事件角色 | 0.148 | supervised / Biomedical / Document |
-| dialogue systems | 对话管理 / 对话行为 / 对话中断 | 0.138 | Adaptive / Evaluation / errors |
-| text summarization | 生成式摘要 / 长文本 / 多文档摘要 | 0.134 | knowledge / Long / using |
-| math reasoning | 数学应用题求解 / 数值推理 / 思维链 | 0.132 | MWPs / Explanation / Step |
-| bias in language models | 文本分类 / 公平性 / 去偏方法 | 0.131 | Classification / generation / Reducing |
-| misinformation detection | 欺骗检测 / 立场检测 / 事实核查 | 0.129 | bias / Identification / claims |
-| knowledge graph completion | 知识库补全 / 时间感知 / 逻辑规则 | 0.122 | relation / Framework / simple |
+| 查询 | 中文写法 | b-v4 给出的方向 | 预期收益 | 三簇聚类的选项 |
+| --- | --- | --- | ---: | --- |
+| table question answering | 表格问答 | 多跳 / 数值推理 / 开放域 | 0.158 | semantic / tabular / system |
+| contrastive learning | 对比学习 | 句子嵌入 / 关系抽取 / 负样本 | 0.151 | Sentence / latent / Relation |
+| event extraction | 事件抽取 | 生物医学 / 论元抽取 / 事件角色 | 0.148 | supervised / Biomedical / Document |
+| dialogue systems | 对话系统 | 对话管理 / 对话行为 / 对话中断 | 0.138 | Adaptive / Evaluation / errors |
+| text summarization | 文本摘要 | 生成式摘要 / 长文本 / 多文档摘要 | 0.134 | knowledge / Long / using |
+| math reasoning | 数学推理 | 数学应用题求解 / 数值推理 / 思维链 | 0.132 | MWPs / Explanation / Step |
+| bias in language models | 语言模型中的偏见 | 文本分类 / 公平性 / 去偏方法 | 0.131 | Classification / generation / Reducing |
+| misinformation detection | 虚假信息检测 | 欺骗检测 / 立场检测 / 事实核查 | 0.129 | bias / Identification / claims |
+| knowledge graph completion | 知识图谱补全 | 知识库补全 / 时间感知 / 逻辑规则 | 0.122 | relation / Framework / simple |
 
-不提问的对照：`overview of model compression`（明确要全貌）。不建议演示 `hallucination in large language models`（全库上给出的方向和查询关系不大）、`explainable AI` 和 `neural machine translation`（预期收益太低）。`model compression` 在全库上问的是「摘要 / 比特回传编码 / 剪枝」，因为这批候选里有不少是句子压缩的论文。代码或语料版本变化后选项可能不同，演示前请实际跑一遍。
+不提问的对照：`overview of model compression` / `模型压缩综述`（明确要全貌）。不建议演示 `hallucination in large language models`（全库上给出的方向和查询关系不大）、`explainable AI` 和 `neural machine translation`（预期收益太低）。`model compression` 在全库上问的是「摘要 / 比特回传编码 / 剪枝」，因为这批候选里有不少是句子压缩的论文。代码或语料版本变化后选项可能不同，演示前请实际跑一遍。

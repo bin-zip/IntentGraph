@@ -520,6 +520,9 @@ body:not(.has-run) .search-hero { padding-bottom: min(11.5vh, 137px); }
   --down-bg: #fdece9;
 }
 #theme-toggle { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+/* 语言切换按钮紧挨主题按钮，两者一起靠右。 */
+#lang-toggle { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+#lang-toggle + #theme-toggle { margin-left: 0; }
 :root[data-theme="light"] .search-field,
 :root[data-theme="light"] .paper-inline-drawer,
 :root[data-theme="light"] .relation-paper,

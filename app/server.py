@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
+import threading
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -164,9 +165,12 @@ def main():
         backend = (FixtureBackend(ROOT / "examples" / "flow.json") if args.demo else
                    ModuleBackend(papers=args.papers, pool=args.pool, limit=args.limit, profile=args.profile)
                    if args.papers or args.pool else online)
-        workflow = Workflow(backend, args.logs, code_version=source_version(), translator=LocalTranslator(),
+        translator = LocalTranslator()
+        workflow = Workflow(backend, args.logs, code_version=source_version(), translator=translator,
                             online_backend=online)
         server = make_server(workflow, ("127.0.0.1", args.port))
+        if translator.ready:
+            threading.Thread(target=translator.warm_up, daemon=True).start()
     except (OSError, ValueError, KeyError, ImportError) as error:
         parser.exit(1, f"启动失败：{error}\n")
     print(f"IntentGraph: http://127.0.0.1:{args.port}", flush=True)
