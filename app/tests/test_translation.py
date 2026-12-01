@@ -33,6 +33,22 @@ class TranslationTests(unittest.TestCase):
             self.assertEqual(engine.translate("Knowledge Distillation", "en_zh"), "知识蒸馏")
             self.assertEqual(engine.models, {})
 
+    def test_known_terms_compose_without_models(self):
+        cases = {
+            "表格问答": "table question answering",
+            "语言模型中的偏见": "bias in language models",
+            "模型压缩综述": "overview of model compression",
+            "用于医学影像的联邦学习": "federated learning for medical imaging",
+            "我想找用知识蒸馏压缩大型语言模型的论文": "large language models compression with knowledge distillation",
+            "关于table question answering的论文": "table question answering",
+            "查询扩展": "query expansion",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            engine = LocalTranslator(directory)
+            for text, english in cases.items():
+                self.assertEqual(engine.to_english(text), english)
+            self.assertEqual(engine.models, {})
+
     def test_missing_model_does_not_fake_a_translation(self):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(TranslationError):

@@ -2,6 +2,127 @@
    只调用本地 /api 接口，无外部依赖；排序完全由后端计算，前端仅渲染与解释。 */
 "use strict";
 
+/* ---- 界面语言 ----
+   中文版与英文版共用同一页面：地址加 ?lang=en / ?lang=zh，或点右上角切换。只影响界面文字，
+   检索、澄清、重排与运行记录完全相同。 */
+const LANG_KEY = "intentgraph-lang";
+let lang = (() => {
+  const fromUrl = new URLSearchParams(location.search).get("lang");
+  if (fromUrl === "en" || fromUrl === "zh") return fromUrl;
+  try { const saved = localStorage.getItem(LANG_KEY); if (saved === "en" || saved === "zh") return saved; } catch (_) { /* Storage may be disabled. */ }
+  return "zh";
+})();
+const tr = (zh, english) => lang === "en" ? english : zh;
+
+/* index.html 里的固定文字（中文为源文本）。 */
+const STATIC_EN = {
+  "跳到搜索框": "Skip to search", "快捷导航": "Quick navigation", "打开导航": "Open navigation", "新检索": "New search",
+  "论文搜索": "Paper search", "查看意图与原文映射": "View intents and source evidence", "意图与原文映射": "Intent–evidence map",
+  "实验设置": "Experiment settings", "使用说明": "Help", "IntentGraph 首页": "IntentGraph home",
+  "从研究问题出发，找到有依据的论文。": "Start from a research question, end with papers you can verify.",
+  "研究问题": "Research question", "输入中文或英文研究问题…": "Type a research question in English or Chinese…",
+  "筛选结果": "Filter results", "筛选": "Filter", "开始检索": "Search", "论文来源": "Paper source", "可用示例": "Examples",
+  "正在连接论文库…": "Connecting to the paper library…", "正在检索与分析": "Searching and analysing",
+  "获取候选论文，并判断是否需要确认研究方向。": "Fetching candidate papers and deciding whether a direction needs confirming.",
+  "当前进度": "Progress", "检索与分析": "Search & analyse", "确认方向": "Confirm direction", "查看结果": "Results",
+  "进一步聚焦": "Narrow it down", "选择你关心的方向，或保持当前结果。每个选项都附有论文原文。":
+    "Pick the direction you care about, or keep the current results. Every option is backed by quotes from the papers.",
+  "仅此一问": "Only one question", "正在根据你的选择重排…": "Re-ranking for your choice…", "还没确定方向？": "Not sure yet?",
+  "先看全貌": "Show me everything", "当前研究意图": "Current intent", "系统状态": "System status",
+  "返回主页": "Back to home", "结果视图": "Result view", "前后对比": "Before / after", "单列": "Single list",
+  "意图图谱：候选论文与研究概念": "Intent graph: candidate papers and research concepts", "收起": "Collapse",
+  "候选论文与研究概念的关系图": "Graph of candidate papers and research concepts", "重新布局": "Re-layout",
+  "把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再点论文标题即可打开原文，再次点击节点取消。可拖动节点。":
+    "Hover a node to see the paper title or concept; click to pin it, then click a paper title to open the paper. Click the node again to release. Nodes can be dragged.",
+  "最终排序": "Final ranking", "初始排序": "Initial ranking", "名次流向": "Rank flow",
+  "左侧为澄清前前十，右侧为澄清后前十；绿色上升，红色下降。": "Left: top 10 before clarifying. Right: top 10 after. Green rose, red fell.",
+  "澄清前后前十名的名次变化": "Top-10 rank changes before and after clarification",
+  "澄清前 · 初始排序": "Before · initial ranking", "检索返回的顺序": "Order returned by retrieval",
+  "澄清后 · 保留初始排序": "After · initial ranking kept", "同一候选池": "Same candidate pool",
+  "调整检索问题": "Refine the question", "显示更多论文": "Show more papers", "下载运行记录": "Download run log",
+  "导出评测输入": "Export evaluation input", "查看本次运行信息": "Run details",
+  "让每一次检索，都有迹可循。": "Every search, traceable to its sources.", "AI3602 课程项目": "AI3602 course project", "本地试验": "local prototype",
+  "关闭导航": "Close navigation", "应用导航": "App navigation", "检索论文，确认方向，查看原文依据。": "Search papers, confirm a direction, check the source quotes.",
+  "筛选当前结果": "Filter current results", "关闭筛选": "Close filter", "标题或摘要包含": "Title or abstract contains", "例如 diffusion": "e.g. diffusion",
+  "只筛选列表中的论文，不改变原始排序或评测记录。": "Only filters the papers shown; rankings and logs are unchanged.",
+  "清除筛选": "Clear filter", "完成": "Done", "关闭实验设置": "Close settings", "下一次检索的策略": "Strategy for the next search",
+  "选择性提问": "Ask selectively", "有有效选项就提问": "Ask whenever options exist", "去掉图结构的对照": "Ablation: no graph structure",
+  "直接返回初始排序": "Never ask (initial ranking)", "仅按原查询重排": "Never ask, re-rank by query",
+  "所有策略使用同一重排器。设置在下一次搜索时生效。": "All strategies share one re-ranker. Takes effect on the next search.",
+  "意图选项与代表论文原文依据": "Intent options and their source quotes", "关闭依据关系图": "Close evidence map",
+  "开始你的第一轮检索": "Your first search", "如何使用 IntentGraph": "How to use IntentGraph", "关闭使用指南": "Close help",
+  "输入研究问题": "Type a research question",
+  "支持中英文研究问题；中文会先翻译为英文，页面显示实际检索词。系统根据候选论文判断是否值得追问；有合适选项时，会在结果上方出现一次澄清。":
+    "English or Chinese both work; Chinese is translated locally and the actual English query is shown. The system decides from the candidate papers whether a follow-up question is worth asking; if so, one clarification appears above the results.",
+  "最多确认一次方向": "Confirm a direction at most once",
+  "每个选项标注「基于几篇相关论文」，可展开代表论文与原文片段。如果暂不确定方向，可选择「先看全貌」保留初始排序。":
+    "Each option shows how many papers support it, and you can expand the quotes. Not sure? Choose “Show me everything” to keep the initial ranking.",
+  "切换对比，核查依据": "Compare and verify",
+  "用「前后对比」视图并排查看澄清前后的排序；点击论文的「查看依据」展开原文片段与名次变化说明。":
+    "Use the Before / after view to see both rankings side by side; click “Check evidence” on a paper for its quotes and why it moved.",
+  "正在读取数据模式…": "Reading data mode…"
+};
+
+/* 服务端返回的中文提示（错误、数据源说明、对照原因）在英文版中的说法。 */
+const SERVER_EN = [
+  [/^本地真实论文库 · (.+)$/, (_, profile) => `Local paper library · ${profile}`],
+  [/^Acemap 在线搜索 · 需要联网，结果可能随时间变化$/, () => "Acemap online search · needs internet, results may change over time"],
+  [/^模拟开发样例 · 论文、问题与初始分数均为人工构造$/, () => "Synthetic demo · papers, question and scores are hand-made"],
+  [/^真实固定候选池 · 候选来自缓存，澄清与重排实时计算$/, () => "Frozen candidate pool · cached candidates, live clarification and re-ranking"],
+  [/^Acemap 在线搜索失败（HTTP (\d+)）.*$/, (_, code) => `Acemap search failed (HTTP ${code}). Try again later or switch to the local library.`],
+  [/^无法连接 Acemap.*$/, () => "Cannot reach Acemap. Check the network, or switch to the local library."],
+  [/^Acemap .*$/, () => "Acemap returned data the app could not read. Try again later."],
+  [/^没有候选论文，直接显示空结果。?$/, () => "No candidate papers; showing an empty result."],
+  [/^当前对照策略不进行澄清。?$/, () => "This baseline strategy never asks."],
+  [/^请输入 1–2000 个字符的检索需求。?$/, () => "Please enter a request of 1–2000 characters."],
+  [/^中文查询需要启用本地翻译.*$/, () => "Chinese queries need the local translation models. Install them and restart the server."],
+  [/^本地翻译模型尚未就绪.*$/, () => "Local translation models are not ready. Run scripts/prepare_translation.py."],
+  [/^查询过长.*$/, () => "The query is too long to translate. Please shorten it."],
+  [/^(?:本地翻译失败|未能得到完整的英文译文).*$/, () => "Local translation failed. Rephrase the Chinese or type the query in English."],
+  [/^这次查询不存在或服务已重启.*$/, () => "This search no longer exists (the server may have restarted). Please search again."],
+  [/^这次查询已结束.*$/, () => "This search has finished. Search again to choose."],
+  [/^模拟模式只支持.*$/, () => "Synthetic mode only supports the preset examples on the page."],
+  [/^模拟场景：.*$/, () => "Synthetic case: the need is already specific or asks for an overview, so the original order is kept."],
+  [/^模拟问题：.*$/, () => "Synthetic question reused from the interface sample, not real B output."],
+];
+function serverText(message) {
+  if (lang !== "en" || !message) return message;
+  for (const [pattern, render] of SERVER_EN) {
+    const match = message.match(pattern);
+    if (match) return render(...match);
+  }
+  return message;
+}
+/* 记下页面里可翻译的固定文字及其中文原文，切换语言时原地替换，不必刷新页面。 */
+const STATIC_TEXT = [], STATIC_ATTRS = [];
+(() => {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (STATIC_EN[node.nodeValue.trim()]) STATIC_TEXT.push([node, node.nodeValue]);
+  }
+  for (const node of document.querySelectorAll("[aria-label], [title], [placeholder]")) {
+    for (const attribute of ["aria-label", "title", "placeholder"]) {
+      const value = node.getAttribute(attribute);
+      if (value && STATIC_EN[value]) STATIC_ATTRS.push([node, attribute, value]);
+    }
+  }
+})();
+function applyStaticLanguage() {
+  document.documentElement.lang = tr("zh-CN", "en");
+  document.title = tr("IntentGraph · 学术检索助手", "IntentGraph · Research Paper Assistant");
+  document.querySelector('meta[name="description"]').content = tr("检索论文，必要时澄清一次研究方向，并排比较澄清前后的排序与原文依据。",
+    "Search papers, clarify the research direction once when it helps, and compare rankings and source quotes before and after.");
+  for (const [node, zh] of STATIC_TEXT) node.nodeValue = lang === "en" ? zh.replace(zh.trim(), STATIC_EN[zh.trim()]) : zh;
+  for (const [node, attribute, zh] of STATIC_ATTRS) node.setAttribute(attribute, tr(zh, STATIC_EN[zh]));
+  const toggle = document.getElementById("lang-toggle");
+  toggle.textContent = tr("English", "中文");
+  toggle.setAttribute("aria-label", tr("Switch to English", "切换到中文界面"));
+  toggle.lang = tr("en", "zh-CN");
+}
+
+/* 预设示例按钮：英文版直接显示英文查询。 */
+const exampleLabel = example => lang === "en" ? example.text.replace(/^./, first => first.toUpperCase()) : example.label;
+
 /* ---- 常量 ---- */
 
 /* 问题和模拟样例的界面翻译，保留运行记录中的原文。 */
@@ -18,7 +139,7 @@ const TRANSLATIONS = {
   "Model compression for reducing storage requirements": "面向降低存储占用的模型压缩",
   "Model compression for reducing inference latency": "面向降低推理延迟的模型压缩"
 };
-const translate = value => TRANSLATIONS[value] || value;
+const translate = value => lang === "en" ? value : TRANSLATIONS[value] || value;
 /* B 方向词表的固定中文译名：本地翻译模型缺失或译得生硬时优先使用，不改变运行记录。 */
 const GLOSSARY = {
   "bits back": "比特回传编码", "intermediate representations": "中间表示", "sequence tagging": "序列标注",
@@ -154,11 +275,12 @@ const GLOSSARY_INDEX = new Map(Object.entries(GLOSSARY).map(([term, zh]) => [glo
 const glossary = label => GLOSSARY_INDEX.get(glossaryKey(label || ""));
 
 function optionLabel(option, run = currentRun) {
+  if (lang === "en") return option.label;
   const chinese = glossary(option.label) || run?.translation?.labels_zh?.[option.option_id] || translate(option.label);
   return chinese === option.label ? option.label : `${chinese}（${option.label}）`;
 }
 function optionIntent(option, run = currentRun) {
-  const label = glossary(option.label) || run?.translation?.labels_zh?.[option.option_id];
+  const label = lang === "en" ? null : glossary(option.label) || run?.translation?.labels_zh?.[option.option_id];
   if (label) return `研究方向：${label}`;
   /* b-v3 在意图文本末尾重复一次方向名，用于加重该方向；界面上不重复显示。 */
   const text = option.intent_text || option.label, repeat = `, ${option.label}`.toLowerCase();
@@ -204,12 +326,29 @@ function icon(name) {
   return svg;
 }
 
+/* LitSearch 的 corpusid 就是 Semantic Scholar 的 Corpus ID，可直接跳到单篇论文页；
+   本地库的 source 字段只指向整个数据集目录，作为没有 ID 时的后备。 */
 function sourceLink(paper) {
+  const corpus = /^litsearch:(\d+)$/.exec(paper.paper_id || "");
+  if (corpus) return `https://api.semanticscholar.org/CorpusID:${corpus[1]}`;
   try {
     const url = new URL(paper.source);
     if (url.protocol === "http:" || url.protocol === "https:") return url.href;
   } catch (_) { /* 来源不一定是链接。 */ }
   return null;
+}
+
+/* 论文标题链接：意图图谱详情、选项依据、选项预览与依据关系图都和结果列表一样可点开原文。 */
+function paperTitle(paper, text, {className, withIcon = true} = {}) {
+  const href = sourceLink(paper);
+  if (!href) return element("span", text, className);
+  const link = element("a", text, className ? `${className} paper-link` : "paper-link");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = paper.title ? tr(`在新标签页打开：${paper.title}`, `Open in a new tab: ${paper.title}`) : "";
+  if (withIcon) link.append(icon("external"));
+  return link;
 }
 
 /* ---- 运行数据取用 ---- */
@@ -251,6 +390,7 @@ const REASONS = [
 ];
 function reasonText(reason) {
   if (!reason) return reason;
+  if (lang === "en") return serverText(reason);
   let rest = reason, output = "";
   while (rest) {
     const match = REASONS.map(([pattern, render]) => [rest.match(pattern), render]).find(([found]) => found);
@@ -266,37 +406,38 @@ function reasonText(reason) {
 /* 诚实的系统状态：按真实运行情况描述，不渲染「深度思考」。 */
 function statusLine(run) {
   if (run.status === "awaiting_choice") {
-    return {badge: "待确认", tone: "warn", text: "检测到多个可能方向，建议确认一次", note: reasonText(run.decision?.reason) || ""};
+    return {badge: tr("待确认", "Needs input"), tone: "warn", text: tr("检测到多个可能方向，建议确认一次", "Several plausible directions found; one quick question"), note: reasonText(run.decision?.reason) || ""};
   }
   if (run.status === "error") {
-    return {badge: "运行失败", tone: "warn", text: "本次运行失败", note: run.error?.message || "未生成有效的排序。"};
+    return {badge: tr("运行失败", "Failed"), tone: "warn", text: tr("本次运行失败", "This run failed"), note: serverText(run.error?.message) || tr("未生成有效的排序。", "No valid ranking was produced.")};
   }
   if (run.status === "empty") {
-    return {badge: "无结果", tone: "neutral", text: "没有候选论文", note: reasonText(run.decision?.reason) || "可以换一种说法再试。"};
+    return {badge: tr("无结果", "No results"), tone: "neutral", text: tr("没有候选论文", "No candidate papers"), note: reasonText(run.decision?.reason) || tr("可以换一种说法再试。", "Try wording it differently.")};
   }
   const option = selectedOption(run);
   if (option) {
-    return {badge: "", tone: "", text: `已按「${optionLabel(option, run)}」重排`, note: "同一候选池内重排；仅使用标题、摘要与你确认的意图文本。"};
+    return {badge: "", tone: "", text: tr(`已按「${optionLabel(option, run)}」重排`, `Re-ranked for “${optionLabel(option, run)}”`),
+      note: tr("同一候选池内重排；仅使用标题、摘要与你确认的意图文本。", "Re-ranked within the same pool, using only titles, abstracts and the intent you confirmed.")};
   }
   if (run.choice?.action === "skip") {
-    return {badge: "已跳过", tone: "neutral", text: "用户选择跳过，保留原始排序", note: reasonText(run.decision?.reason) || ""};
+    return {badge: tr("已跳过", "Skipped"), tone: "neutral", text: tr("用户选择跳过，保留原始排序", "You skipped; the original ranking is kept"), note: reasonText(run.decision?.reason) || ""};
   }
   if (run.choice?.action === "overview") {
-    return {badge: "先看全貌", tone: "neutral", text: "用户选择先看全貌，保留原始排序", note: reasonText(run.decision?.reason) || ""};
+    return {badge: tr("先看全貌", "Overview"), tone: "neutral", text: tr("用户选择先看全貌，保留原始排序", "You chose the overview; the original ranking is kept"), note: reasonText(run.decision?.reason) || ""};
   }
   if (run.method === "no_ask") {
-    return {badge: "对照策略", tone: "neutral", text: "按对照策略直接返回结果", note: "当前策略不提问，保留检索得到的初始排序。"};
+    return {badge: tr("对照策略", "Baseline"), tone: "neutral", text: tr("按对照策略直接返回结果", "Baseline strategy: results returned directly"), note: tr("当前策略不提问，保留检索得到的初始排序。", "This strategy never asks and keeps the retrieval order.")};
   }
   if (run.method === "no_ask_rerank") {
-    return {badge: "对照策略", tone: "neutral", text: "不提问，仅按原查询重排", note: "对照策略：同一候选池，仅用原始查询重新打分。"};
+    return {badge: tr("对照策略", "Baseline"), tone: "neutral", text: tr("不提问，仅按原查询重排", "No question; re-ranked by the original query"), note: tr("对照策略：同一候选池，仅用原始查询重新打分。", "Baseline: same pool, re-scored with the original query only.")};
   }
-  return {badge: "无需澄清", tone: "", text: "本轮直接返回初始排序", note: reasonText(run.decision?.reason) || ""};
+  return {badge: tr("无需澄清", "No question needed"), tone: "", text: tr("本轮直接返回初始排序", "Initial ranking returned directly"), note: reasonText(run.decision?.reason) || ""};
 }
 
 function intentText(run) {
   const option = selectedOption(run);
   if (option) return optionIntent(option, run);
-  if (run.choice?.action === "overview") return "了解整体研究方向";
+  if (run.choice?.action === "overview") return tr("了解整体研究方向", "An overview of the field");
   return run.query.text;
 }
 
@@ -313,14 +454,15 @@ function setStep(current) {
 function setBusy(value) {
   busy = value;
   byId("search-button").disabled = value || !config;
-  byId("search-button-label").textContent = value ? "处理中…" : "开始检索";
+  byId("search-button-label").textContent = value ? tr("处理中…", "Working…") : tr("开始检索", "Search");
   document.querySelectorAll(".option-button, #overview, .example-button, #retry-query, #search-source")
     .forEach(node => { node.disabled = value; });
   byId("search-form").setAttribute("aria-busy", String(value));
 }
 
 function showError(message) {
-  byId("error-message").textContent = message;
+  byId("error-message").dataset.raw = message;
+  byId("error-message").textContent = serverText(message);
   byId("error").hidden = false;
 }
 
@@ -334,7 +476,7 @@ function clearError() {
 async function post(path, body) {
   const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "请求失败，请重试。");
+  if (!response.ok) throw new Error(result.error || tr("请求失败，请重试。", "Request failed. Please try again."));
   return result;
 }
 
@@ -367,16 +509,18 @@ function renderClarification(run) {
     const direction = element("div", undefined, "option-direction");
     direction.append(element("strong", optionLabel(option, run)));
     if (option.intent_text) direction.append(element("span", optionIntent(option, run), "option-meta"));
-    button.append(direction, element("span", "按此方向重排", "option-select-indicator"));
+    button.append(direction, element("span", tr("按此方向重排", "Re-rank this way"), "option-select-indicator"));
     button.addEventListener("click", () => choose(run.run_id, "select", option.option_id));
     card.append(button);
     if (option.evidence.length) {
       const details = element("details", undefined, "option-evidence-details");
-      details.append(element("summary", `选项依据（${optionPaperCount(option)} 篇论文原文）`));
+      details.append(element("summary", tr(`选项依据（${optionPaperCount(option)} 篇论文原文）`, `Evidence (quotes from ${optionPaperCount(option)} papers)`)));
       for (const evidence of option.evidence) {
         const block = element("div", undefined, "evidence-item");
         const candidate = papers.get(evidence.paper_id);
-        block.append(element("p", (candidate && candidate.paper.title) || evidence.paper_id));
+        const heading = element("p");
+        heading.append(paperTitle(candidate?.paper || {paper_id: evidence.paper_id}, candidate?.paper.title || evidence.paper_id));
+        block.append(heading);
         block.append(element("blockquote", evidence.quote));
         details.append(block);
       }
@@ -393,7 +537,8 @@ function deltaBadge(run, candidate, position) {
   const badge = element("span", undefined, `rank-delta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`);
   if (delta !== 0) badge.append(icon("arrow"));
   badge.append(element("span", delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : "—"));
-  badge.title = delta > 0 ? `较初始排序上升 ${delta} 位` : delta < 0 ? `较初始排序下降 ${-delta} 位` : "名次不变";
+  badge.title = delta > 0 ? tr(`较初始排序上升 ${delta} 位`, `Up ${delta} from the initial ranking`)
+    : delta < 0 ? tr(`较初始排序下降 ${-delta} 位`, `Down ${-delta} from the initial ranking`) : tr("名次不变", "Unchanged");
   return badge;
 }
 
@@ -411,42 +556,44 @@ function buildDrawer(run, candidate) {
     row.append(element("dt", term), element("dd", value));
     facts.append(row);
   };
-  addFact("初始排名", `第 ${candidate.initial_rank} 位`);
+  addFact(tr("初始排名", "Initial rank"), tr(`第 ${candidate.initial_rank} 位`, `#${candidate.initial_rank}`));
   const finalIndex = run.final_order.indexOf(paper.paper_id);
   if (run.status === "success" && finalIndex >= 0) {
     const delta = candidate.initial_rank - (finalIndex + 1);
-    addFact("最终排名", `第 ${finalIndex + 1} 位（${delta > 0 ? `上升 ${delta}` : delta < 0 ? `下降 ${-delta}` : "名次不变"}）`);
+    addFact(tr("最终排名", "Final rank"), tr(
+      `第 ${finalIndex + 1} 位（${delta > 0 ? `上升 ${delta}` : delta < 0 ? `下降 ${-delta}` : "名次不变"}）`,
+      `#${finalIndex + 1} (${delta > 0 ? `up ${delta}` : delta < 0 ? `down ${-delta}` : "unchanged"})`));
   }
-  if (paper.source) addFact("来源", paper.source);
+  if (paper.source) addFact(tr("来源", "Source"), paper.source);
 
   const citing = citingOptions(run, paper.paper_id);
   if (citing.length) {
-    drawer.append(element("p", "原文依据", "evidence-subtitle"));
+    drawer.append(element("p", tr("原文依据", "Source quotes"), "evidence-subtitle"));
     for (const option of citing) {
       for (const evidence of option.evidence.filter(item => item.paper_id === paper.paper_id)) {
         const card = element("div", undefined, "quote-card");
-        card.append(element("span", `选项依据 · ${optionLabel(option, run)}`));
+        card.append(element("span", tr(`选项依据 · ${optionLabel(option, run)}`, `Evidence for · ${optionLabel(option, run)}`)));
         card.append(element("blockquote", evidence.quote));
         drawer.append(card);
       }
     }
   } else if (run.decision?.options.length) {
-    drawer.append(element("p", "原文依据", "evidence-subtitle"));
-    drawer.append(element("p", "本轮澄清未引用这篇论文作为任何选项的代表文献。"));
+    drawer.append(element("p", tr("原文依据", "Source quotes"), "evidence-subtitle"));
+    drawer.append(element("p", tr("本轮澄清未引用这篇论文作为任何选项的代表文献。", "This paper is not quoted as evidence for any option in this question.")));
   }
 
   const abstractText = paper.abstract.trim();
   if (abstractText) {
     const sentences = Array.from(new Intl.Segmenter(undefined, {granularity: "sentence"}).segment(paper.abstract), part => part.segment);
     const summary = sentences.find(sentence => /\b(we (?:propose|present|introduce|show)|this (?:paper|study) (?:presents|proposes|investigates))\b/i.test(sentence)) || sentences[0];
-    drawer.append(element("p", "一句话概括", "evidence-subtitle"), element("p", summary.trim()));
+    drawer.append(element("p", tr("一句话概括", "In one sentence"), "evidence-subtitle"), element("p", summary.trim()));
     const terms = new Map();
     for (const term of paper.abstract.toLowerCase().match(/\b[a-z][a-z-]{3,}\b/g) || []) {
       if (!KEYWORD_STOPWORDS.has(term)) terms.set(term, (terms.get(term) || 0) + 1);
     }
     const keywords = [...terms.keys()].sort((a, b) => terms.get(b) - terms.get(a)).slice(0, 5);
-    if (keywords.length) drawer.append(element("p", "摘要关键词", "evidence-subtitle"), element("p", keywords.join(" · ")));
-    drawer.append(element("p", "摘要", "evidence-subtitle"));
+    if (keywords.length) drawer.append(element("p", tr("摘要关键词", "Abstract keywords"), "evidence-subtitle"), element("p", keywords.join(" · ")));
+    drawer.append(element("p", tr("摘要", "Abstract"), "evidence-subtitle"));
     const abstract = element("div", undefined, "paper-abstract-full");
     abstract.append(element("p", paper.abstract));
     drawer.append(abstract);
@@ -457,20 +604,23 @@ function buildDrawer(run, candidate) {
   const explanation = element("div", undefined, "ranking-explanation");
   if (rerankActive(run) && finalIndex >= 0) {
     const delta = candidate.initial_rank - (finalIndex + 1);
-    const movement = delta > 0 ? `从第 ${candidate.initial_rank} 位上升到第 ${finalIndex + 1} 位`
-      : delta < 0 ? `从第 ${candidate.initial_rank} 位下降到第 ${finalIndex + 1} 位`
-        : `仍在第 ${finalIndex + 1} 位`;
-    explanation.append(element("p", `重排后，这篇论文${movement}。`));
+    const from = candidate.initial_rank, to = finalIndex + 1;
+    explanation.append(element("p", lang === "en"
+      ? `After re-ranking this paper ${delta > 0 ? `rose from #${from} to #${to}` : delta < 0 ? `fell from #${from} to #${to}` : `stayed at #${to}`}.`
+      : `重排后，这篇论文${delta > 0 ? `从第 ${from} 位上升到第 ${to} 位` : delta < 0 ? `从第 ${from} 位下降到第 ${to} 位` : `仍在第 ${to} 位`}。`));
     const paperTerms = new Set(tokenize(`${paper.title} ${paper.abstract}`));
     const queryMatches = [...new Set(tokenize(run.query.text))].filter(term => paperTerms.has(term));
-    explanation.append(element("p", `原查询匹配词：${queryMatches.join("、") || "无"}`));
+    const none = tr("无", "none"), joiner = tr("、", ", ");
+    explanation.append(element("p", tr(`原查询匹配词：`, "Query words matched: ") + (queryMatches.join(joiner) || none)));
     const concepts = matchedConcepts(run, paper);
     if (option) {
-      explanation.append(element("p", `所选方向「${optionLabel(option, run)}」的匹配词：${concepts.join("、") || "无"}`));
+      explanation.append(element("p", tr(`所选方向「${optionLabel(option, run)}」的匹配词：`, `Words matched from “${optionLabel(option, run)}”: `) + (concepts.join(joiner) || none)));
     }
-    explanation.append(element("p", "重排比较同一批候选论文的文本相关性，系统给出的原文引用用于佐证澄清选项。"));
+    explanation.append(element("p", tr("重排比较同一批候选论文的文本相关性，系统给出的原文引用用于佐证澄清选项。",
+      "Re-ranking compares text relevance within the same candidates; the quotes only back up the clarification options.")));
   } else {
-    explanation.textContent = "当前为检索得到的初始顺序。确认一个方向后，可在此查看重排带来的名次变化。";
+    explanation.textContent = tr("当前为检索得到的初始顺序。确认一个方向后，可在此查看重排带来的名次变化。",
+      "This is the initial retrieval order. Confirm a direction to see how re-ranking moves this paper.");
   }
   drawer.append(explanation);
   return drawer;
@@ -489,20 +639,20 @@ function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, with
   const heading = element(titleTag, undefined, titleTag === "h3" ? "paper-title" : undefined);
   const href = sourceLink(paper);
   if (href) {
-    const link = element("a", paper.title || "无标题");
+    const link = element("a", paper.title || tr("无标题", "Untitled"));
     link.href = href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.append(icon("external"));
     heading.append(link);
   } else {
-    heading.textContent = paper.title || "无标题";
+    heading.textContent = paper.title || tr("无标题", "Untitled");
   }
   content.append(heading);
 
   const meta = element("div", undefined, "paper-meta");
   meta.append(element("span", paper.paper_id));
-  meta.append(element("span", `初始第 ${candidate.initial_rank} 位`));
+  meta.append(element("span", tr(`初始第 ${candidate.initial_rank} 位`, `Initially #${candidate.initial_rank}`)));
 
   if (paper.abstract) content.append(element("p", paper.abstract, "paper-summary"));
 
@@ -510,9 +660,10 @@ function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, with
     const concepts = matchedConcepts(run, paper);
     if (concepts.length) {
       const match = element("div", undefined, "paper-match");
-      match.append(element("span", "匹配概念"));
+      match.append(element("span", tr("匹配概念", "Matched")));
       for (const concept of concepts) match.append(element("span", concept, "concept-chip"));
-      match.title = "这些词来自你确认的意图文本，与该论文标题或摘要存在词面匹配，是重排分数的一部分依据。";
+      match.title = tr("这些词来自你确认的意图文本，与该论文标题或摘要存在词面匹配，是重排分数的一部分依据。",
+        "Words from the intent you confirmed that also appear in this paper's title or abstract; part of the re-ranking score.");
       content.append(match);
     }
   }
@@ -522,7 +673,7 @@ function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, with
     const inspect = element("button", undefined, "paper-inspect-btn");
     inspect.type = "button";
     inspect.setAttribute("aria-expanded", "false");
-    inspect.append(icon("quote"), element("span", "核查依据"));
+    inspect.append(icon("quote"), element("span", tr("核查依据", "Check evidence")));
     footer.append(meta, inspect);
     content.append(footer);
     item.append(content);
@@ -530,7 +681,7 @@ function renderPaper(run, candidate, position, {titleTag = "h3", withDelta, with
       const alreadyOpen = !!item.querySelector(".paper-inline-drawer");
       item.querySelector(".paper-inline-drawer")?.remove();
       inspect.setAttribute("aria-expanded", String(!alreadyOpen));
-      inspect.lastChild.textContent = alreadyOpen ? "核查依据" : "收起依据";
+      inspect.lastChild.textContent = alreadyOpen ? tr("核查依据", "Check evidence") : tr("收起依据", "Hide evidence");
       if (!alreadyOpen) {
         item.append(buildDrawer(run, candidate));
         inspect.setAttribute("aria-expanded", "true");
@@ -591,17 +742,18 @@ function renderCompare(run) {
   fill("compare-final-list", run.final_order.length ? run.final_order : run.initial_order, true);
   const option = selectedOption(run);
   byId("final-label").textContent = option
-    ? `澄清后 · 按「${optionLabel(option, run)}」重排`
-    : run.method === "no_ask_rerank" ? "澄清后 · 仅按原查询重排" : "澄清后 · 保留初始排序";
+    ? tr(`澄清后 · 按「${optionLabel(option, run)}」重排`, `After · re-ranked for “${optionLabel(option, run)}”`)
+    : run.method === "no_ask_rerank" ? tr("澄清后 · 仅按原查询重排", "After · re-ranked by query only") : tr("澄清后 · 保留初始排序", "After · initial ranking kept");
   byId("final-note").textContent = option || run.method === "no_ask_rerank"
-    ? "同一候选池，名次变化已标明"
-    : "与初始排序一致";
+    ? tr("同一候选池，名次变化已标明", "Same pool; rank changes marked")
+    : tr("与初始排序一致", "Same as the initial ranking");
 }
 
 function refreshFilter(run) {
   const term = byId("filter-text").value.trim();
   const count = filterCandidates(candidateMap(run)).size;
-  byId("filter-summary").textContent = `「${term}」匹配 ${count} 篇候选${count > 10 ? "，各视图显示前 10 篇" : ""}`;
+  byId("filter-summary").textContent = tr(`「${term}」匹配 ${count} 篇候选${count > 10 ? "，各视图显示前 10 篇" : ""}`,
+    `“${term}” matches ${count} candidates${count > 10 ? "; each view shows the top 10" : ""}`);
   show("filter-summary", Boolean(term));
   renderMainList(run);
   renderCompare(run);
@@ -624,13 +776,13 @@ function renderResults(run) {
   const hasList = (awaiting || run.status === "success") && run.candidate_ids.length > 0;
   const count = run.candidate_ids.length;
 
-  byId("candidate-count").textContent = `${count} 篇候选`;
+  byId("candidate-count").textContent = tr(`${count} 篇候选`, `${count} candidates`);
   byId("filter-open").disabled = !hasList;
   document.querySelector(".view-toggle").hidden = !hasList;
 
   byId("download-log").hidden = awaiting;
   byId("download-log").href = `/api/log/${run.run_id}`;
-  byId("download-log-label").textContent = run.synthetic ? "模拟运行日志" : "运行日志";
+  byId("download-log-label").textContent = run.synthetic ? tr("模拟运行日志", "Synthetic run log") : tr("运行日志", "Run log");
   byId("download-evaluation").hidden = awaiting || !run.pools_sha256 || !["success", "error", "empty"].includes(run.status);
   byId("download-evaluation").href = `/api/evaluation/${run.run_id}`;
   show("run-details", !awaiting);
@@ -638,10 +790,11 @@ function renderResults(run) {
   const meta = byId("run-meta");
   meta.replaceChildren();
   const fields = [
-    ["用户输入", run.input_text || run.query.text], ["检索查询", run.query.text], ["策略", run.method], ["状态", run.status],
-    ["澄清判断", reasonText(run.decision?.reason) || "未生成决策"],
-    ["系统计算", `${run.timings_ms.system_total} ms`], ["用户等待", `${run.timings_ms.user_wait} ms`],
-    ["论文来源", sourceName(run.data_mode)], ["数据版本", run.dataset_version], ["运行 ID", run.run_id]
+    [tr("用户输入", "Your input"), run.input_text || run.query.text], [tr("检索查询", "Search query"), run.query.text],
+    [tr("策略", "Strategy"), run.method], [tr("状态", "Status"), run.status],
+    [tr("澄清判断", "Clarification decision"), reasonText(run.decision?.reason) || tr("未生成决策", "No decision")],
+    [tr("系统计算", "System time"), `${run.timings_ms.system_total} ms`], [tr("用户等待", "User wait"), `${run.timings_ms.user_wait} ms`],
+    [tr("论文来源", "Paper source"), sourceName(run.data_mode)], [tr("数据版本", "Dataset version"), run.dataset_version], [tr("运行 ID", "Run ID"), run.run_id]
   ];
   fields.forEach(([term, value]) => { meta.append(element("dt", term), element("dd", value)); });
 
@@ -654,10 +807,10 @@ function renderResults(run) {
     refreshFilter(run);
     setView(false);
     byId("list-note").textContent = awaiting
-      ? "当前为检索得到的初始顺序；确认方向后将在此处更新。"
+      ? tr("当前为检索得到的初始顺序；确认方向后将在此处更新。", "This is the initial retrieval order; it updates here once you pick a direction.")
       : count > 10
-        ? `页面各视图显示前 10 篇，完整排序（共 ${count} 篇）保存在运行记录中。`
-        : `共 ${count} 篇候选，已全部显示；所有视图使用同一候选池。`;
+        ? tr(`页面各视图显示前 10 篇，完整排序（共 ${count} 篇）保存在运行记录中。`, `Each view shows the top 10; the full ranking of ${count} papers is in the run log.`)
+        : tr(`共 ${count} 篇候选，已全部显示；所有视图使用同一候选池。`, `All ${count} candidates shown; every view uses the same pool.`);
     byId("list-note").hidden = false;
   } else {
     show("filter-summary", false);
@@ -668,10 +821,10 @@ function renderResults(run) {
     show("compare-view", false);
     byId("list-note").hidden = true;
     const failed = run.status === "error";
-    byId("empty-title").textContent = failed ? "本次运行失败" : "没有找到候选论文";
+    byId("empty-title").textContent = failed ? tr("本次运行失败", "This run failed") : tr("没有找到候选论文", "No candidate papers found");
     byId("empty-description").textContent = failed
-      ? (run.error?.message || "请调整检索问题后重试。")
-      : "换一种说法，或检查数据来源后再试。";
+      ? (serverText(run.error?.message) || tr("请调整检索问题后重试。", "Adjust the question and try again."))
+      : tr("换一种说法，或检查数据来源后再试。", "Try different wording, or check the paper source.");
   }
   show("results", true);
 }
@@ -681,19 +834,22 @@ function buildGraph(run) {
   content.replaceChildren();
   const papers = candidateMap(run);
   const options = run.decision?.options || [];
-  content.append(element("p", `共 ${options.length} 个方向，连线指向作为依据的候选论文。`, "graph-summary"));
+  content.append(element("p", tr(`共 ${options.length} 个方向，连线指向作为依据的候选论文。`,
+    `${options.length} directions; arrows point to the candidate papers quoted as evidence.`), "graph-summary"));
   for (const option of options) {
     const row = element("div", undefined, "relation-row");
     const intent = element("div", undefined, "relation-intent");
     intent.append(element("h3", optionLabel(option, run)));
     if (option.intent_text) intent.append(element("p", optionIntent(option, run)));
-    intent.append(element("p", `基于 ${optionPaperCount(option)} 篇相关论文`));
+    intent.append(element("p", tr(`基于 ${optionPaperCount(option)} 篇相关论文`, `Backed by ${optionPaperCount(option)} papers`)));
     row.append(intent, icon("arrow"));
     const papersList = element("ul", undefined, "relation-papers");
     for (const evidence of option.evidence) {
       const entry = element("li", undefined, "relation-paper");
       const candidate = papers.get(evidence.paper_id);
-      entry.append(element("h4", (candidate && candidate.paper.title) || evidence.paper_id));
+      const heading = element("h4");
+      heading.append(paperTitle(candidate?.paper || {paper_id: evidence.paper_id}, candidate?.paper.title || evidence.paper_id));
+      entry.append(heading);
       entry.append(element("blockquote", evidence.quote));
       papersList.append(entry);
     }
@@ -707,14 +863,17 @@ function render(run) {
   byId("final-order").disabled = originalOrder;
   markOrder();
   currentRun = run;
-  byId("result-source").textContent = `本轮来源：${sourceName(run.data_mode)}` +
-    (run.data_mode === "acemap" ? `；在线返回 ${run.candidate_ids.length} 篇候选，${run.retrieval_metadata?.missing_abstracts || 0} 篇未提供摘要。` : "");
+  const missing = run.retrieval_metadata?.missing_abstracts || 0;
+  byId("result-source").textContent = tr(`本轮来源：${sourceName(run.data_mode)}`, `Source: ${sourceName(run.data_mode)}`) +
+    (run.data_mode === "acemap" ? tr(`；在线返回 ${run.candidate_ids.length} 篇候选，${missing} 篇未提供摘要。`,
+      `; ${run.candidate_ids.length} candidates online, ${missing} without an abstract.`) : "");
   show("result-source", true);
   updateModeBadge(run.data_mode);
   const translation = run.translation;
+  /* 英文版不显示方向中译失败的提示：英文界面本来就用英文方向名。 */
   byId("translation-note").textContent = [
-    translation?.applied ? `已将中文转换为英文检索：${run.query.text}` : "",
-    translation?.warning ? `方向翻译暂不可用：${translation.warning}` : ""
+    translation?.applied ? tr(`已将中文转换为英文检索：${run.query.text}`, `Translated from Chinese; searched for: ${run.query.text}`) : "",
+    translation?.warning && lang !== "en" ? `方向翻译暂不可用：${translation.warning}` : ""
   ].filter(Boolean).join("；");
   show("translation-note", !!byId("translation-note").textContent);
   const awaiting = run.status === "awaiting_choice";
@@ -733,7 +892,7 @@ function render(run) {
     show("clarification", false);
   }
 
-  if (run.status === "error") showError(run.error?.message || "本次运行失败。");
+  if (run.status === "error") showError(run.error?.message || tr("本次运行失败。", "This run failed."));
   if (!byId("graph-open").hidden) buildGraph(run);
   loadInsight(run);
   byId(awaiting ? "question" : "results-title").focus({preventScroll: true});
@@ -754,7 +913,7 @@ function svgNode(tag, attributes = {}, className) {
 }
 
 const conceptLabel = label => {
-  const zh = glossary(label);
+  const zh = lang === "en" ? null : glossary(label);
   return zh ? `${zh} · ${label}` : label;
 };
 const shortTitle = (title, size = 46) => title.length > size ? title.slice(0, size - 1) + "…" : title;
@@ -791,23 +950,24 @@ function renderMeter(container, run, insight, compact) {
   const scores = insight.scores || {};
   if (scores.ask_score === undefined) {
     if (!compact) {
-      container.append(element("p", "为什么没有提问", "meter-title"));
-      container.append(element("p", reasonText(run.decision?.reason) || "当前策略不进行澄清。", "meter-note"));
+      container.append(element("p", tr("为什么没有提问", "Why no question"), "meter-title"));
+      container.append(element("p", reasonText(run.decision?.reason) || tr("当前策略不进行澄清。", "This strategy never clarifies."), "meter-note"));
     }
     return;
   }
   const asked = !!run.decision?.ask;
   const title = element("p", undefined, "meter-title");
-  title.append(element("span", compact ? "为什么值得问这一次" : asked ? "为什么提问" : "为什么没有提问"));
-  const verdict = element("span", asked ? "提问" : "不提问", `meter-verdict ${asked ? "ask" : "skip"}`);
+  title.append(element("span", compact ? tr("为什么值得问这一次", "Why this question is worth asking")
+    : asked ? tr("为什么提问", "Why ask") : tr("为什么没有提问", "Why no question")));
+  const verdict = element("span", asked ? tr("提问", "Ask") : tr("不提问", "Skip"), `meter-verdict ${asked ? "ask" : "skip"}`);
   title.append(verdict);
   container.append(title);
   if (scores.expected_gain !== undefined) return renderGainMeter(container, scores, insight, compact);
   const rows = [
-    ["方向不确定性", scores.uncertainty, "候选论文在各方向上的分布越均匀，越难替你决定"],
-    ["证据支持", scores.support, "最弱选项也有足够论文原文支撑"],
-    ["前十变化", scores.estimated_top10_movement, "选择后前十名预计变化的幅度"],
-    ["方向区分度", scores.estimated_top10_separation, "不同选项带来的前十名彼此差异"],
+    [tr("方向不确定性", "Uncertainty"), scores.uncertainty, tr("候选论文在各方向上的分布越均匀，越难替你决定", "The more evenly candidates spread across directions, the less the system can guess for you")],
+    [tr("证据支持", "Evidence"), scores.support, tr("最弱选项也有足够论文原文支撑", "Even the weakest option is backed by enough quotes")],
+    [tr("前十变化", "Top-10 change"), scores.estimated_top10_movement, tr("选择后前十名预计变化的幅度", "How much the top 10 is expected to change after you choose")],
+    [tr("方向区分度", "Separation"), scores.estimated_top10_separation, tr("不同选项带来的前十名彼此差异", "How different the top 10 looks for each option")],
   ];
   const list = element("div", undefined, "meter-rows");
   for (const [label, value, hint] of rows) {
@@ -829,25 +989,25 @@ function renderMeter(container, run, insight, compact) {
   fill.style.width = `${Math.min(100, scores.ask_score / scale * 100)}%`;
   const mark = element("span", undefined, "meter-threshold");
   mark.style.left = `${insight.threshold / scale * 100}%`;
-  mark.title = `阈值 ${insight.threshold.toFixed(2)}`;
+  mark.title = tr(`阈值 ${insight.threshold.toFixed(2)}`, `Threshold ${insight.threshold.toFixed(2)}`);
   track.append(fill, mark);
-  total.append(element("span", "提问价值", "meter-label strong"), track,
-    element("span", `${scores.ask_score.toFixed(3)} / 阈值 ${insight.threshold.toFixed(2)}`, "meter-value wide"));
+  total.append(element("span", tr("提问价值", "Ask score"), "meter-label strong"), track,
+    element("span", tr(`${scores.ask_score.toFixed(3)} / 阈值 ${insight.threshold.toFixed(2)}`, `${scores.ask_score.toFixed(3)} / threshold ${insight.threshold.toFixed(2)}`), "meter-value wide"));
   container.append(total);
-  if (!compact) container.append(element("p", "提问价值 = 不确定性 × 证据支持 × √(前十变化 × 区分度)", "meter-note"));
+  if (!compact) container.append(element("p", tr("提问价值 = 不确定性 × 证据支持 × √(前十变化 × 区分度)", "Ask score = uncertainty × evidence × √(top-10 change × separation)"), "meter-note"));
 }
 
 /* b-v3：按「期望收益」决定问不问、问什么。把每篇相关候选都当作你可能要找的那篇，
    预测你会选哪个选项，再用同一个重排器算出它的名次变化，取平均。 */
 function renderGainMeter(container, scores, insight, compact) {
   const rows = [
-    ["预计能作答", scores.expected_answer_rate, "相关候选中，标题或摘要里出现某个选项的比例：这些论文的作者会知道选哪个"],
-    ["方向不确定性", scores.uncertainty, "候选论文在各方向上的分布越均匀，越难替你决定"],
-    ["证据支持", scores.support, "最弱选项也有足够论文原文支撑"],
-    ["前十变化", scores.estimated_top10_movement, "选择后前十名预计变化的幅度"],
+    [tr("预计能作答", "Answerable"), scores.expected_answer_rate, tr("相关候选中，标题或摘要里出现某个选项的比例：这些论文的作者会知道选哪个", "Share of relevant candidates whose title or abstract mentions an option, so their authors would know what to pick"), true],
+    [tr("方向不确定性", "Uncertainty"), scores.uncertainty, tr("候选论文在各方向上的分布越均匀，越难替你决定", "The more evenly candidates spread across directions, the less the system can guess for you")],
+    [tr("证据支持", "Evidence"), scores.support, tr("最弱选项也有足够论文原文支撑", "Even the weakest option is backed by enough quotes")],
+    [tr("前十变化", "Top-10 change"), scores.estimated_top10_movement, tr("选择后前十名预计变化的幅度", "How much the top 10 is expected to change after you choose")],
   ];
   const list = element("div", undefined, "meter-rows");
-  for (const [label, value, hint] of rows) {
+  for (const [label, value, hint, percent] of rows) {
     const row = element("div", undefined, "meter-row");
     row.title = hint;
     row.append(element("span", label, "meter-label"));
@@ -855,7 +1015,7 @@ function renderGainMeter(container, scores, insight, compact) {
     const fill = element("span", undefined, "meter-fill");
     fill.style.width = `${Math.round(Math.max(0, Math.min(1, value || 0)) * 100)}%`;
     track.append(fill);
-    row.append(track, element("span", label === "预计能作答" ? `${Math.round((value || 0) * 100)}%` : (value || 0).toFixed(2), "meter-value"));
+    row.append(track, element("span", percent ? `${Math.round((value || 0) * 100)}%` : (value || 0).toFixed(2), "meter-value"));
     list.append(row);
   }
   container.append(list);
@@ -867,15 +1027,18 @@ function renderGainMeter(container, scores, insight, compact) {
   fill.style.width = `${Math.max(0, Math.min(100, gain / scale * 100))}%`;
   const mark = element("span", undefined, "meter-threshold");
   mark.style.left = `${insight.threshold / scale * 100}%`;
-  mark.title = `门槛 ${insight.threshold.toFixed(3)}`;
+  mark.title = tr(`门槛 ${insight.threshold.toFixed(3)}`, `Threshold ${insight.threshold.toFixed(3)}`);
   track.append(fill, mark);
-  total.append(element("span", "预期收益", "meter-label strong"), track,
-    element("span", compact ? `+${gain.toFixed(3)} / 门槛 ${insight.threshold.toFixed(3)}` : `+${gain.toFixed(3)}`,
+  const after = (before + gain).toFixed(2);
+  total.append(element("span", tr("预期收益", "Expected gain"), "meter-label strong"), track,
+    element("span", compact ? tr(`+${gain.toFixed(3)} / 门槛 ${insight.threshold.toFixed(3)}`, `+${gain.toFixed(3)} / threshold ${insight.threshold.toFixed(3)}`) : `+${gain.toFixed(3)}`,
       compact ? "meter-value wide" : "meter-value"));
   container.append(total);
   container.append(element("p", compact
-    ? `问完后，你要找的论文平均倒数名次预计 ${before.toFixed(2)} → ${(before + gain).toFixed(2)}`
-    : `预期收益 = 把每篇相关候选当作目标，预测你的选择并重排后，倒数名次的平均提升（${before.toFixed(2)} → ${(before + gain).toFixed(2)}；门槛 ${insight.threshold.toFixed(3)}）`,
+    ? tr(`问完后，你要找的论文平均倒数名次预计 ${before.toFixed(2)} → ${after}`,
+      `After answering, the paper you want is expected to move from mean reciprocal rank ${before.toFixed(2)} → ${after}`)
+    : tr(`预期收益 = 把每篇相关候选当作目标，预测你的选择并重排后，倒数名次的平均提升（${before.toFixed(2)} → ${after}；门槛 ${insight.threshold.toFixed(3)}）`,
+      `Expected gain = treat each relevant candidate as the target, predict your answer, re-rank, and average the gain in reciprocal rank (${before.toFixed(2)} → ${after}; threshold ${insight.threshold.toFixed(3)})`),
     "meter-note"));
 }
 
@@ -888,7 +1051,7 @@ function renderPreviews(run, insight) {
     const order = insight.previews?.[option?.option_id];
     if (!order) return;
     const box = element("div", undefined, "option-preview");
-    box.append(element("p", "选它之后的前三名", "option-preview-title"));
+    box.append(element("p", tr("选它之后的前三名", "Top 3 if you pick this"), "option-preview-title"));
     const list = element("ol");
     order.slice(0, 3).forEach((paperId, position) => {
       const candidate = papers.get(paperId);
@@ -896,12 +1059,12 @@ function renderPreviews(run, insight) {
       const item = element("li");
       const delta = candidate.initial_rank - (position + 1);
       item.append(element("span", delta > 0 ? `↑${delta}` : delta < 0 ? `↓${-delta}` : "—", `preview-delta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`));
-      item.append(element("span", shortTitle(candidate.paper.title, 70), "preview-title"));
-      item.title = `${candidate.paper.title}（初始第 ${candidate.initial_rank} 位）`;
+      item.append(paperTitle(candidate.paper, shortTitle(candidate.paper.title, 70), {className: "preview-title", withIcon: false}));
+      item.title = tr(`${candidate.paper.title}（初始第 ${candidate.initial_rank} 位）`, `${candidate.paper.title} (initially #${candidate.initial_rank})`);
       list.append(item);
     });
     const moved = order.slice(0, 10).filter(id => !run.initial_order.slice(0, 10).includes(id)).length;
-    box.append(list, element("p", `前十名中将有 ${moved} 篇新面孔`, "option-preview-note"));
+    box.append(list, element("p", tr(`前十名中将有 ${moved} 篇新面孔`, `${moved} new ${moved === 1 ? "paper" : "papers"} in the top 10`), "option-preview-note"));
     card.addEventListener("mouseenter", () => highlightOption(option.option_id));
     card.addEventListener("mouseleave", () => highlightOption(null));
     card.querySelector(".option-button").after(box);
@@ -946,9 +1109,11 @@ function renderIntentMap(run, insight) {
   simulate(true);
   renderLegend(run, insight);
   const optionCount = options.length;
-  document.getElementById("intent-map-note").textContent =
-    `${graph.papers.length} 篇候选、${graph.concepts.length} 个研究概念、${links.length} 条原文证据边` +
-    (optionCount ? `；高亮的 ${optionCount} 个概念就是本轮澄清的选项。` : "；本轮未提问，图中展示候选池里的主要研究方向。");
+  document.getElementById("intent-map-note").textContent = lang === "en"
+    ? `${graph.papers.length} candidates, ${graph.concepts.length} research concepts, ${links.length} quote edges` +
+      (optionCount ? `; the ${optionCount} highlighted concepts are this round's options.` : "; no question this time, so the graph shows the main directions in the pool.")
+    : `${graph.papers.length} 篇候选、${graph.concepts.length} 个研究概念、${links.length} 条原文证据边` +
+      (optionCount ? `；高亮的 ${optionCount} 个概念就是本轮澄清的选项。` : "；本轮未提问，图中展示候选池里的主要研究方向。");
   show("intent-map", true);
 }
 
@@ -1024,9 +1189,9 @@ function buildMapSvg() {
       if (node.option >= 0) group.classList.add("option", `opt-${node.option}`);
       group.append(svgNode("circle", {r: nodeRadius(node)}));
       const label = svgNode("text", {y: nodeRadius(node) + 13, "text-anchor": "middle"});
-      label.textContent = shortTitle(glossary(node.data.label) || node.data.label, 18);
+      label.textContent = shortTitle((lang !== "en" && glossary(node.data.label)) || node.data.label, 18);
       group.append(label);
-      group.setAttribute("aria-label", `概念 ${conceptLabel(node.data.label)}，${node.data.papers} 篇论文提及`);
+      group.setAttribute("aria-label", tr(`概念 ${conceptLabel(node.data.label)}，${node.data.papers} 篇论文提及`, `Concept ${conceptLabel(node.data.label)}, mentioned by ${node.data.papers} papers`));
     } else {
       const optionsHit = [...node.options];
       if (optionsHit.length === 1) group.classList.add(`opt-${optionsHit[0]}`);
@@ -1038,7 +1203,7 @@ function buildMapSvg() {
         label.textContent = node.data.initial_rank;
         group.append(label);
       }
-      group.setAttribute("aria-label", `论文：${node.data.title}，初始第 ${node.data.initial_rank} 位`);
+      group.setAttribute("aria-label", tr(`论文：${node.data.title}，初始第 ${node.data.initial_rank} 位`, `Paper: ${node.data.title}, initially #${node.data.initial_rank}`));
     }
     group.addEventListener("pointerenter", () => { if (!state.pinned) focusNode(node); });
     group.addEventListener("pointerleave", () => { if (!state.pinned) focusNode(null); });
@@ -1116,21 +1281,24 @@ function renderMapDetail(node) {
   const tip = document.getElementById("intent-map-tip");
   detail.replaceChildren();
   if (!node) {
-    detail.append(element("p", "把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再次点击取消。可拖动节点。", "intent-map-hint"));
+    detail.append(element("p", tr("把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再点论文标题即可打开原文，再次点击节点取消。可拖动节点。",
+      "Hover a node to see the paper title or concept; click to pin it, then click a paper title to open the paper. Click the node again to release. Nodes can be dragged."), "intent-map-hint"));
     tip.hidden = true;
     return;
   }
   const run = mapState.run;
   const edges = mapState.links.filter(link => link.source === node || link.target === node);
   if (node.kind === "concept") {
-    tip.textContent = `${conceptLabel(node.data.label)} · ${node.data.papers} 篇`;
-    detail.append(element("p", node.option >= 0 ? `澄清选项 ${node.option + 1}` : roleName(node.data.role), "detail-kicker"));
+    tip.textContent = tr(`${conceptLabel(node.data.label)} · ${node.data.papers} 篇`, `${conceptLabel(node.data.label)} · ${node.data.papers} papers`);
+    detail.append(element("p", node.option >= 0 ? tr(`澄清选项 ${node.option + 1}`, `Option ${node.option + 1}`) : roleName(node.data.role), "detail-kicker"));
     detail.append(element("h4", conceptLabel(node.data.label)));
-    detail.append(element("p", `被 ${edges.length} 篇候选论文的标题或摘要提及。`, "detail-note"));
+    detail.append(element("p", tr(`被 ${edges.length} 篇候选论文的标题或摘要提及。`, `Mentioned in the title or abstract of ${edges.length} candidates.`), "detail-note"));
     const list = element("ul", undefined, "detail-list");
     edges.slice().sort((a, b) => a.source.data.initial_rank - b.source.data.initial_rank).slice(0, 4).forEach(link => {
       const item = element("li");
-      item.append(element("strong", `#${link.source.data.initial_rank} ${shortTitle(link.source.data.title, 60)}`));
+      const heading = element("strong", `#${link.source.data.initial_rank} `);
+      heading.append(paperTitle(link.source.data, shortTitle(link.source.data.title, 60)));
+      item.append(heading);
       item.append(element("blockquote", shortTitle(link.data.quote, 150)));
       list.append(item);
     });
@@ -1138,17 +1306,23 @@ function renderMapDetail(node) {
   } else {
     const finalRank = node.final;
     tip.textContent = `#${node.data.initial_rank} ${shortTitle(node.data.title, 60)}`;
-    detail.append(element("p", rerankActive(run) && finalRank ? `初始第 ${node.data.initial_rank} 位 → 现在第 ${finalRank} 位` : `初始第 ${node.data.initial_rank} 位`, "detail-kicker"));
-    detail.append(element("h4", node.data.title));
+    detail.append(element("p", rerankActive(run) && finalRank
+      ? tr(`初始第 ${node.data.initial_rank} 位 → 现在第 ${finalRank} 位`, `Initially #${node.data.initial_rank} → now #${finalRank}`)
+      : tr(`初始第 ${node.data.initial_rank} 位`, `Initially #${node.data.initial_rank}`), "detail-kicker"));
+    const heading = element("h4");
+    heading.append(paperTitle(node.data, node.data.title));
+    detail.append(heading);
     const chips = element("div", undefined, "detail-chips");
-    edges.forEach(link => chips.append(element("span", glossary(link.target.data.label) || link.target.data.label,
+    edges.forEach(link => chips.append(element("span", (lang !== "en" && glossary(link.target.data.label)) || link.target.data.label,
       `concept-chip${link.target.option >= 0 ? ` opt-${link.target.option}` : ""}`)));
     detail.append(chips);
   }
   tip.hidden = false;
 }
 
-const roleName = role => ({method: "研究方法", goal: "研究目标", task: "任务", application: "应用领域", partition: "数据划分", direction: "研究方向"}[role] || "共享短语");
+const roleName = role => lang === "en"
+  ? ({method: "method", goal: "goal", task: "task", application: "application", partition: "data partition", direction: "research direction"}[role] || "shared phrase")
+  : ({method: "研究方法", goal: "研究目标", task: "任务", application: "应用领域", partition: "数据划分", direction: "研究方向"}[role] || "共享短语");
 
 function renderLegend(run, insight) {
   const legend = document.getElementById("intent-map-legend");
@@ -1163,15 +1337,15 @@ function renderLegend(run, insight) {
   });
   if (options.length > 1) {
     const mixed = element("span", undefined, "legend-item mixed");
-    mixed.append(element("span", undefined, "legend-dot"), element("span", "同时涉及多个方向"));
+    mixed.append(element("span", undefined, "legend-dot"), element("span", tr("同时涉及多个方向", "Touches several directions")));
     legend.append(mixed);
   }
-  for (const [className, text] of [["legend-concept", "其他研究概念"], ["legend-paper", "候选论文（数字为初始名次）"]]) {
+  for (const [className, text] of [["legend-concept", tr("其他研究概念", "Other concepts")], ["legend-paper", tr("候选论文（数字为初始名次）", "Candidate papers (number = initial rank)")]]) {
     const row = element("span", undefined, `legend-item ${className}`);
     row.append(element("span", undefined, "legend-dot"), element("span", text));
     legend.append(row);
   }
-  legend.append(element("p", `B 算法配置：${insight.profile}`, "legend-profile"));
+  legend.append(element("p", tr(`B 算法配置：${insight.profile}`, `Clarifier profile: ${insight.profile}`), "legend-profile"));
 }
 
 /* ---- 名次流向：澄清前后前十名的斜率图 ---- */
@@ -1189,14 +1363,14 @@ function renderRankFlow(run) {
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const y = rank => 18 + (Math.min(rank, top + 1) - 1) * rowHeight;
   const header = svgNode("g", {}, "flow-head");
-  for (const [x, text, anchor] of [[left, "澄清前", "end"], [right, "澄清后", "start"]]) {
+  for (const [x, text, anchor] of [[left, tr("澄清前", "Before"), "end"], [right, tr("澄清后", "After"), "start"]]) {
     const label = svgNode("text", {x, y: 10, "text-anchor": anchor});
     label.textContent = text;
     header.append(label);
   }
   for (const [x, anchor] of [[left - 4, "end"], [right + 4, "start"]]) {
     const outside = svgNode("text", {x, y: y(top + 1) + 10, "text-anchor": anchor});
-    outside.textContent = "十名外";
+    outside.textContent = tr("十名外", "below 10");
     header.append(outside);
   }
   svg.append(header);
@@ -1212,13 +1386,14 @@ function renderRankFlow(run) {
     if (from <= top) { const t = svgNode("text", {x: left - 4, y: y1 + 4, "text-anchor": "end"}); t.textContent = from; group.append(t); }
     if (to <= top) { const t = svgNode("text", {x: right + 4, y: y2 + 4}); t.textContent = `${to}${delta > 0 ? ` ↑${delta}` : delta < 0 ? ` ↓${-delta}` : ""}`; group.append(t); }
     const title = svgNode("title");
-    title.textContent = `${papers.get(id)?.paper.title || id}：第 ${from} 位 → 第 ${to} 位`;
+    title.textContent = tr(`${papers.get(id)?.paper.title || id}：第 ${from} 位 → 第 ${to} 位`, `${papers.get(id)?.paper.title || id}: #${from} → #${to}`);
     group.append(title);
     svg.append(group);
   }
   const entered = final.filter(id => !initial.includes(id)).length;
-  document.getElementById("rank-flow-note").textContent =
-    `左侧为澄清前前十，右侧为澄清后前十；${entered} 篇论文从十名外进入前十。绿色上升，红色下降。`;
+  document.getElementById("rank-flow-note").textContent = tr(
+    `左侧为澄清前前十，右侧为澄清后前十；${entered} 篇论文从十名外进入前十。绿色上升，红色下降。`,
+    `Left: top 10 before clarifying. Right: top 10 after; ${entered} ${entered === 1 ? "paper" : "papers"} entered the top 10. Green rose, red fell.`);
   figure.hidden = false;
 }
 
@@ -1294,7 +1469,9 @@ function openGraph() {
 
 /* ---- 论文来源 ---- */
 function sourceName(mode) {
-  return {local_corpus: "本地论文库", acemap: "Acemap 在线搜索", frozen_pool: "固定评测池", synthetic: "模拟样例"}[mode] || mode;
+  return (lang === "en"
+    ? {local_corpus: "Local library", acemap: "Acemap online", frozen_pool: "Frozen evaluation pool", synthetic: "Synthetic samples"}
+    : {local_corpus: "本地论文库", acemap: "Acemap 在线搜索", frozen_pool: "固定评测池", synthetic: "模拟样例"})[mode] || mode;
 }
 function updateModeBadge(mode) {
   const badge = byId("mode-badge");
@@ -1305,12 +1482,12 @@ function updateModeBadge(mode) {
 function renderSourceSettings() {
   const selected = config.sources.find(source => source.id === byId("search-source").value);
   byId("source-note").textContent = selected.id === "acemap"
-    ? "在线模式将检索词发送至 Acemap；需要网络连接。"
-    : "本地模式无需联网检索论文。";
-  byId("help-mode").textContent = selected.label;
+    ? tr("在线模式将检索词发送至 Acemap；需要网络连接。", "Online mode sends your query to Acemap and needs internet.")
+    : tr("本地模式无需联网检索论文。", "Local mode searches without internet.");
+  byId("help-mode").textContent = serverText(selected.label);
   byId("examples").replaceChildren();
   for (const example of selected.examples) {
-    const button = element("button", example.label, "example-button");
+    const button = element("button", exampleLabel(example), "example-button");
     button.type = "button";
     button.dataset.exampleLabel = example.label;
     button.addEventListener("click", () => { byId("query").value = example.text; search(); });
@@ -1323,9 +1500,9 @@ byId("search-source").addEventListener("change", renderSourceSettings);
 function setTheme(theme) {
   const selected = theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = selected;
-  const next = selected === "light" ? "深色主题" : "浅色主题";
+  const next = selected === "light" ? tr("深色主题", "Dark theme") : tr("浅色主题", "Light theme");
   byId("theme-toggle").textContent = next;
-  byId("theme-toggle").setAttribute("aria-label", `切换到${next}`);
+  byId("theme-toggle").setAttribute("aria-label", tr(`切换到${next}`, `Switch to ${next.toLowerCase()}`));
   document.querySelector('meta[name="theme-color"]').content = selected === "light" ? "#f6f7f9" : "#1d1e20";
   try { localStorage.setItem("intentgraph-theme", selected); } catch (_) { /* Storage may be disabled. */ }
 }
@@ -1334,6 +1511,36 @@ try { savedTheme = localStorage.getItem("intentgraph-theme") || "dark"; } catch 
 setTheme(savedTheme);
 byId("theme-toggle").addEventListener("click", () =>
   setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"));
+
+/* ---- 语言切换：替换固定文字后，用同一份运行结果重新渲染，不重新检索 ---- */
+function applyConfigLanguage() {
+  if (!config) return;
+  byId("mode-note").textContent = serverText(config.label);
+  for (const option of byId("search-source").options) option.textContent = sourceName(option.value);
+  renderSourceSettings();
+  if (config.mode === "synthetic") {
+    byId("method-note").textContent = tr("模拟模式复用同一个预设问题，仅用于验证界面与重排，不用于比较提问算法。",
+      "Synthetic mode reuses one preset question; it checks the interface and re-ranking, not the asking algorithm.");
+  }
+}
+function setLanguage(next) {
+  lang = next === "en" ? "en" : "zh";
+  try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* Storage may be disabled. */ }
+  const url = new URL(location.href);
+  url.searchParams.set("lang", lang);
+  history.replaceState(null, "", url);
+  applyStaticLanguage();
+  setTheme(document.documentElement.dataset.theme);
+  setBusy(busy);
+  const mapBody = byId("intent-map-body");
+  byId("intent-map-toggle").textContent = mapBody.hidden ? tr("展开", "Expand") : tr("收起", "Collapse");
+  applyConfigLanguage();
+  updateModeBadge(currentRun?.data_mode || config?.mode || "local_corpus");
+  if (!byId("error").hidden) showError(byId("error-message").dataset.raw || byId("error-message").textContent);
+  if (currentRun) render(currentRun);
+}
+applyStaticLanguage();
+byId("lang-toggle").addEventListener("click", () => setLanguage(lang === "en" ? "zh" : "en"));
 
 /* ---- 事件绑定 ---- */
 
@@ -1354,7 +1561,7 @@ byId("graph-open").addEventListener("click", openGraph);
 byId("intent-map-toggle").addEventListener("click", event => {
   const body = byId("intent-map-body");
   body.hidden = !body.hidden;
-  event.currentTarget.textContent = body.hidden ? "展开" : "收起";
+  event.currentTarget.textContent = body.hidden ? tr("展开", "Expand") : tr("收起", "Collapse");
   event.currentTarget.setAttribute("aria-expanded", String(!body.hidden));
 });
 byId("intent-map-relayout").addEventListener("click", () => {
@@ -1389,9 +1596,8 @@ byId("method").addEventListener("change", event => event.target.closest("dialog"
 (async () => {
   try {
     const response = await fetch("/api/config");
-    if (!response.ok) throw new Error("无法加载本地应用配置。");
+    if (!response.ok) throw new Error(tr("无法加载本地应用配置。", "Could not load the local app config."));
     config = await response.json();
-    byId("mode-note").textContent = config.label;
     updateModeBadge(config.mode);
     for (const source of config.sources) {
       const option = element("option", sourceName(source.id));
@@ -1399,13 +1605,10 @@ byId("method").addEventListener("change", event => event.target.closest("dialog"
       byId("search-source").append(option);
     }
     show("source-controls", config.sources.length > 1 || config.mode === "acemap");
-    renderSourceSettings();
-    if (config.mode === "synthetic") {
-      byId("method-note").textContent = "模拟模式复用同一个预设问题，仅用于验证界面与重排，不用于比较提问算法。";
-    }
+    applyConfigLanguage();
     setBusy(false);
   } catch (error) {
-    showError(`${error.message} 请确认 Python 服务仍在运行，刷新页面后重试。`);
+    showError(`${error.message} ${tr("请确认 Python 服务仍在运行，刷新页面后重试。", "Make sure the Python server is still running, then reload.")}`);
   }
 })();
 
