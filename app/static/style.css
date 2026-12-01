@@ -211,6 +211,10 @@ summary::marker { color: var(--accent); }
 .paper h3 a, .paper h4 a { text-decoration: none; color: var(--ink); }
 .paper h3 a:hover, .paper h4 a:hover { color: var(--accent); text-decoration: underline; }
 .paper-title .icon, .paper h4 .icon { width: 12px; height: 12px; margin-left: 4px; }
+/* 结果列表以外的论文标题链接（图谱详情、选项依据、预览、依据关系图），样式与结果列表一致。 */
+.paper-link { color: inherit; text-decoration: none; }
+.paper-link:hover, .paper-link:focus-visible { color: var(--accent); text-decoration: underline; }
+.paper-link .icon { width: 11px; height: 11px; margin-left: 4px; vertical-align: -1px; }
 .paper-meta { display: flex; gap: 4px 10px; flex-wrap: wrap; color: var(--faint); font-size: 11px; margin-top: 6px; overflow-wrap: anywhere; }
 .paper-meta > span + span::before { content: "·"; margin-right: 10px; }
 .paper-summary { color: var(--muted); font-size: 13px; line-height: 1.8; margin-top: 9px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

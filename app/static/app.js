@@ -32,8 +32,8 @@ const STATIC_EN = {
   "返回主页": "Back to home", "结果视图": "Result view", "前后对比": "Before / after", "单列": "Single list",
   "意图图谱：候选论文与研究概念": "Intent graph: candidate papers and research concepts", "收起": "Collapse",
   "候选论文与研究概念的关系图": "Graph of candidate papers and research concepts", "重新布局": "Re-layout",
-  "把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再次点击取消。可拖动节点。":
-    "Hover a node to see the paper title or concept; click to pin the highlight, click again to release. Nodes can be dragged.",
+  "把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再点论文标题即可打开原文，再次点击节点取消。可拖动节点。":
+    "Hover a node to see the paper title or concept; click to pin it, then click a paper title to open the paper. Click the node again to release. Nodes can be dragged.",
   "最终排序": "Final ranking", "初始排序": "Initial ranking", "名次流向": "Rank flow",
   "左侧为澄清前前十，右侧为澄清后前十；绿色上升，红色下降。": "Left: top 10 before clarifying. Right: top 10 after. Green rose, red fell.",
   "澄清前后前十名的名次变化": "Top-10 rank changes before and after clarification",
@@ -326,12 +326,29 @@ function icon(name) {
   return svg;
 }
 
+/* LitSearch 的 corpusid 就是 Semantic Scholar 的 Corpus ID，可直接跳到单篇论文页；
+   本地库的 source 字段只指向整个数据集目录，作为没有 ID 时的后备。 */
 function sourceLink(paper) {
+  const corpus = /^litsearch:(\d+)$/.exec(paper.paper_id || "");
+  if (corpus) return `https://api.semanticscholar.org/CorpusID:${corpus[1]}`;
   try {
     const url = new URL(paper.source);
     if (url.protocol === "http:" || url.protocol === "https:") return url.href;
   } catch (_) { /* 来源不一定是链接。 */ }
   return null;
+}
+
+/* 论文标题链接：意图图谱详情、选项依据、选项预览与依据关系图都和结果列表一样可点开原文。 */
+function paperTitle(paper, text, {className, withIcon = true} = {}) {
+  const href = sourceLink(paper);
+  if (!href) return element("span", text, className);
+  const link = element("a", text, className ? `${className} paper-link` : "paper-link");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = paper.title ? tr(`在新标签页打开：${paper.title}`, `Open in a new tab: ${paper.title}`) : "";
+  if (withIcon) link.append(icon("external"));
+  return link;
 }
 
 /* ---- 运行数据取用 ---- */
@@ -501,7 +518,9 @@ function renderClarification(run) {
       for (const evidence of option.evidence) {
         const block = element("div", undefined, "evidence-item");
         const candidate = papers.get(evidence.paper_id);
-        block.append(element("p", (candidate && candidate.paper.title) || evidence.paper_id));
+        const heading = element("p");
+        heading.append(paperTitle(candidate?.paper || {paper_id: evidence.paper_id}, candidate?.paper.title || evidence.paper_id));
+        block.append(heading);
         block.append(element("blockquote", evidence.quote));
         details.append(block);
       }
@@ -828,7 +847,9 @@ function buildGraph(run) {
     for (const evidence of option.evidence) {
       const entry = element("li", undefined, "relation-paper");
       const candidate = papers.get(evidence.paper_id);
-      entry.append(element("h4", (candidate && candidate.paper.title) || evidence.paper_id));
+      const heading = element("h4");
+      heading.append(paperTitle(candidate?.paper || {paper_id: evidence.paper_id}, candidate?.paper.title || evidence.paper_id));
+      entry.append(heading);
       entry.append(element("blockquote", evidence.quote));
       papersList.append(entry);
     }
@@ -1038,7 +1059,7 @@ function renderPreviews(run, insight) {
       const item = element("li");
       const delta = candidate.initial_rank - (position + 1);
       item.append(element("span", delta > 0 ? `↑${delta}` : delta < 0 ? `↓${-delta}` : "—", `preview-delta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`));
-      item.append(element("span", shortTitle(candidate.paper.title, 70), "preview-title"));
+      item.append(paperTitle(candidate.paper, shortTitle(candidate.paper.title, 70), {className: "preview-title", withIcon: false}));
       item.title = tr(`${candidate.paper.title}（初始第 ${candidate.initial_rank} 位）`, `${candidate.paper.title} (initially #${candidate.initial_rank})`);
       list.append(item);
     });
@@ -1260,8 +1281,8 @@ function renderMapDetail(node) {
   const tip = document.getElementById("intent-map-tip");
   detail.replaceChildren();
   if (!node) {
-    detail.append(element("p", tr("把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再次点击取消。可拖动节点。",
-      "Hover a node to see the paper title or concept; click to pin the highlight, click again to release. Nodes can be dragged."), "intent-map-hint"));
+    detail.append(element("p", tr("把鼠标移到节点上查看论文标题或概念；点击节点可固定高亮，再点论文标题即可打开原文，再次点击节点取消。可拖动节点。",
+      "Hover a node to see the paper title or concept; click to pin it, then click a paper title to open the paper. Click the node again to release. Nodes can be dragged."), "intent-map-hint"));
     tip.hidden = true;
     return;
   }
@@ -1275,7 +1296,9 @@ function renderMapDetail(node) {
     const list = element("ul", undefined, "detail-list");
     edges.slice().sort((a, b) => a.source.data.initial_rank - b.source.data.initial_rank).slice(0, 4).forEach(link => {
       const item = element("li");
-      item.append(element("strong", `#${link.source.data.initial_rank} ${shortTitle(link.source.data.title, 60)}`));
+      const heading = element("strong", `#${link.source.data.initial_rank} `);
+      heading.append(paperTitle(link.source.data, shortTitle(link.source.data.title, 60)));
+      item.append(heading);
       item.append(element("blockquote", shortTitle(link.data.quote, 150)));
       list.append(item);
     });
@@ -1286,7 +1309,9 @@ function renderMapDetail(node) {
     detail.append(element("p", rerankActive(run) && finalRank
       ? tr(`初始第 ${node.data.initial_rank} 位 → 现在第 ${finalRank} 位`, `Initially #${node.data.initial_rank} → now #${finalRank}`)
       : tr(`初始第 ${node.data.initial_rank} 位`, `Initially #${node.data.initial_rank}`), "detail-kicker"));
-    detail.append(element("h4", node.data.title));
+    const heading = element("h4");
+    heading.append(paperTitle(node.data, node.data.title));
+    detail.append(heading);
     const chips = element("div", undefined, "detail-chips");
     edges.forEach(link => chips.append(element("span", (lang !== "en" && glossary(link.target.data.label)) || link.target.data.label,
       `concept-chip${link.target.option >= 0 ? ` opt-${link.target.option}` : ""}`)));
