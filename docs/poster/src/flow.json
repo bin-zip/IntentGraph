@@ -1,0 +1,104 @@
+[
+{
+"id": "2024.acl-long.551",
+"title": "MuggleMath: Assessing the Impact of Query and Response Augmentation on Math Reasoning",
+"from": 1,
+"to": 12
+},
+{
+"id": "2024.findings-emnlp.73",
+"title": "MM-MATH: Advancing Multimodal Math Evaluation with Process Evaluation and Fine-grained Classification",
+"from": 2,
+"to": 18
+},
+{
+"id": "2023.acl-short.106",
+"title": "Learning Multi-Step Reasoning by Solving Arithmetic Tasks",
+"from": 3,
+"to": 2
+},
+{
+"id": "2024.findings-emnlp.268",
+"title": "Math-LLaVA: Bootstrapping Mathematical Reasoning for Multimodal Large Language Models",
+"from": 4,
+"to": 15
+},
+{
+"id": "2024.naacl-long.54",
+"title": "MATHSENSEI: A Tool-Augmented Large Language Model for Mathematical Reasoning",
+"from": 5,
+"to": 7
+},
+{
+"id": "2024.acl-long.163",
+"title": "GSM-Plus: A Comprehensive Benchmark for Evaluating the Robustness of LLMs as Mathematical Problem Solvers",
+"from": 6,
+"to": 10
+},
+{
+"id": "2024.findings-acl.53",
+"title": "MARIO: MAth Reasoning with code Interpreter Output - A Reproducible Pipeline",
+"from": 7,
+"to": 17
+},
+{
+"id": "2024.findings-acl.407",
+"title": "ConceptMath: A Bilingual Concept-wise Benchmark for Measuring Mathematical Reasoning of Large Language Models",
+"from": 8,
+"to": 21
+},
+{
+"id": "2022.findings-emnlp.79",
+"title": "Multi-View Reasoning: Consistent Contrastive Learning for Math Word Problem",
+"from": 9,
+"to": 22
+},
+{
+"id": "2023.findings-acl.364",
+"title": "Reasoning in Large Language Models Through Symbolic Math Word Problems",
+"from": 10,
+"to": 16
+},
+{
+"id": "2024.findings-acl.848",
+"title": "NUMCoT: Numerals and Units of Measurement in Chain-of-Thought Reasoning using Large Language Models",
+"from": 29,
+"to": 1
+},
+{
+"id": "2024.findings-acl.785",
+"title": "CHAMP: A Competition-level Dataset for Fine-Grained Analyses of LLMs’ Mathematical Reasoning Capabilities",
+"from": 18,
+"to": 3
+},
+{
+"id": "2024.acl-long.852",
+"title": "DocMath-Eval: Evaluating Math Reasoning Capabilities of LLMs in Understanding Long and Specialized Documents",
+"from": 20,
+"to": 4
+},
+{
+"id": "2023.emnlp-main.169",
+"title": "Plan, Verify and Switch: Integrated Reasoning with Diverse X-of-Thoughts",
+"from": 19,
+"to": 5
+},
+{
+"id": "2024.acl-long.649",
+"title": "mCoT: Multilingual Instruction Tuning for Reasoning Consistency in Language Models",
+"from": 14,
+"to": 6
+},
+{
+"id": "2023.emnlp-main.507",
+"title": "Reasoning with Language Model is Planning with World Model",
+"from": 30,
+"to": 8
+},
+{
+"id": "2022.findings-naacl.74",
+"title": "MWP-BERT: Numeracy-Augmented Pre-training for Math Word Problem Solving",
+"from": 25,
+"to": 9
+}
+]
