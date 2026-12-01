@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>IntentGraph Poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+:root{
+  --navy:#0d1b3e; --navy2:#173067; --ink:#1b2333; --muted:#5b6474; --faint:#8a93a3;
+  --bg:#f3f5f9; --card:#ffffff; --line:#dde2ea; --soft:#eef2f8;
+  --blue:#1f6fd8; --orange:#c8691b; --purple:#7a4bd0; --green:#12866b; --red:#c43c3c; --llm:#8a6d3b;
+  --blue-soft:#e6effc; --orange-soft:#fbefe4; --purple-soft:#f0eafb; --green-soft:#e3f3ee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+@page{size:2560px 1600px;margin:0}
+html,body{background:var(--bg)}
+body{width:2560px;height:1600px;overflow:hidden;font-family:"Inter","Noto Sans SC",sans-serif;color:var(--ink);font-size:19px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative}
+b{font-weight:700}
+
+/* header */
+header{position:relative;height:294px;background:linear-gradient(120deg,#0b1633 0%,#13285a 55%,#1d3d86 100%);color:#fff;padding:32px 56px 0;display:grid;grid-template-columns:1fr 1250px 150px;gap:30px;overflow:hidden}
+header .net{position:absolute;left:560px;top:-60px;width:620px;height:230px;opacity:.28;pointer-events:none}
+.kicker{font-size:19px;font-weight:600;letter-spacing:.06em;color:#9fc0ff}
+h1{font-size:82px;font-weight:900;letter-spacing:-.02em;line-height:1;margin-top:6px}
+h1 span{color:#8fb6ff}
+.sub{font-size:30px;font-weight:800;margin-top:6px}
+.tagline{font-size:19px;color:#cfdcf5;margin-top:12px;line-height:1.6}
+.tagline b{color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-self:center;position:relative;z-index:1}
+.kpi{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);border-radius:18px;padding:22px 26px 20px;min-height:186px}
+.kpi .big{font-size:58px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.kpi:nth-child(1) .big{color:#8fb6ff}.kpi:nth-child(2) .big{color:#ffc58f}.kpi:nth-child(3) .big{color:#7fe0c3}.kpi:nth-child(4) .big{color:#c9b3ff}
+.kpi .lab{font-size:19px;font-weight:700;margin-top:10px;line-height:1.3}
+.kpi .sm{font-size:15px;color:#b9c8e8;margin-top:3px;line-height:1.35}
+.qr{align-self:center;background:#fff;border-radius:16px;padding:14px 14px 10px;text-align:center}
+.qr img{width:126px;height:126px;display:block}
+.qr div{font-size:12px;color:var(--navy);font-weight:700;margin-top:6px;line-height:1.2}
+
+/* body */
+.cols{display:grid;grid-template-columns:560px 1096px 728px;gap:32px;padding:16px 56px 0;height:1230px}
+.cols>div{display:flex;flex-direction:column;min-height:0}
+.col-h{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.col-h .n{width:44px;height:44px;border-radius:13px;background:var(--navy);color:#fff;font-weight:900;font-size:24px;display:grid;place-items:center;flex:none}
+.col-h h2{font-size:32px;font-weight:900;color:var(--navy);letter-spacing:-.01em}
+.col-h p{font-size:17px;color:var(--muted);margin-left:4px;padding-top:6px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:20px}
+.stack{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+.stack>.card{flex:1 1 auto}
+.stack>.clar{flex:none}
+.h3{font-size:22px;font-weight:900;color:var(--navy)}
+.cap{font-size:15.5px;color:var(--muted)}
+
+/* col1 */
+.pain{padding:22px 28px;display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:center;background:#fff7ed;border-color:#f3dcc2}
+.pain .ic{width:52px;height:52px;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:30px;display:grid;place-items:center}
+.pain p{font-size:18px}
+.pain p b{color:#9a4a0a}
+.flowsteps{padding:24px 28px 10px;display:grid;gap:0}
+.fs{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;position:relative;padding-bottom:12px}
+.fs:not(:last-child)::after{content:"";position:absolute;left:21px;top:46px;bottom:2px;width:2px;background:var(--line)}
+.fs i{font-style:normal;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--navy);font-weight:900;font-size:20px;z-index:1}
+.fs.key i{background:var(--blue);color:#fff}
+.fs b{font-size:19px;display:block}
+.fs span{font-size:16px;color:var(--muted);display:block;line-height:1.38}
+.fs em{font-style:normal;display:inline-block;margin-top:4px;font-size:15px;font-weight:700;color:var(--navy2);background:var(--soft);border-radius:8px;padding:2px 10px}
+.fs.key em{background:var(--blue-soft);color:var(--blue)}
+.algo{padding:22px 28px 24px}
+.algo ol{list-style:none;display:grid;gap:6px;margin-top:10px}
+.algo li{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:16px;color:var(--muted);line-height:1.38}
+.algo li i{font-style:normal;width:28px;height:28px;border-radius:8px;background:var(--blue-soft);color:var(--blue);font-weight:900;font-size:15px;display:grid;place-items:center}
+.algo li b{color:var(--ink)}
+.formula{margin-top:14px;background:var(--navy);color:#fff;border-radius:14px;padding:14px 20px;font-size:21px;text-align:center}
+.formula small{display:block;font-size:13px;color:#b9c8e8;margin-top:2px}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:15px;line-height:1.1;margin:0 3px}
+.frac span:first-child{border-bottom:1.5px solid #fff;padding:0 4px}
+.feats{padding:22px 28px 24px}
+.feats .fl{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:8px}
+.feats .f{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start}
+.feats .f .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center}
+.feats .f svg{width:24px;height:24px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.feats .f b{font-size:16.5px;display:block;line-height:1.25}
+.feats .f span{font-size:14px;color:var(--muted);line-height:1.3;display:block}
+.chips{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13.5px;font-weight:700;color:var(--blue);background:var(--blue-soft);border-radius:999px;padding:2px 11px}
+
+/* col2 */
+.clar{padding:22px 30px 24px;border-left:8px solid var(--blue)}
+.clar-top{display:flex;align-items:center;gap:14px}
+.clar-top .qi{width:40px;height:40px;border-radius:50%;border:3px solid var(--blue);display:grid;place-items:center;color:var(--blue);font-weight:900;font-size:22px;flex:none}
+.clar-top h3{font-size:26px;font-weight:900}
+.clar-top .q{font-size:15px;color:var(--muted);margin-left:6px}
+.clar-top .once{margin-left:auto;font-size:14px;color:var(--muted);border:1.5px solid var(--line);border-radius:8px;padding:2px 10px}
+.meter{margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 480px;gap:28px;align-items:center}
+.gainrow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;font-size:17px}
+.gainrow b{font-weight:800}
+.gbar{height:16px;border-radius:8px;background:#edf0f5;position:relative}
+.gbar i{position:absolute;left:0;top:0;bottom:0;width:58%;border-radius:8px;background:var(--green)}
+.gbar em{position:absolute;left:1.5%;top:-6px;bottom:-6px;width:3px;background:#8a5a00;border-radius:2px}
+.gnote{font-size:15px;color:var(--muted);margin-top:4px}
+.gnote b{color:var(--green)}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 22px}
+.mini div{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14.5px;color:var(--muted)}
+html[lang=en] .mini div{grid-template-columns:100px minmax(0,1fr) 40px}
+.mini .bar{height:8px;border-radius:4px;background:#edf0f5;position:relative}
+.mini .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--blue)}
+.mini div span:last-child{text-align:right;color:var(--ink);font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.opt{border:1.5px solid var(--line);border-radius:14px;padding:16px 18px 16px}
+.opt.sel{border:3px solid var(--purple);box-shadow:0 0 0 5px var(--purple-soft)}
+.opt .name{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:800;line-height:1.25;min-height:48px}
+.opt .name i{width:16px;height:16px;border-radius:50%;flex:none}
+.opt .ev{font-size:13.5px;color:#3d4657;border-left:4px solid var(--line);padding:2px 0 2px 10px;margin-top:6px;line-height:1.38;height:42px;overflow:hidden}
+.opt .ev mark{background:#fff1b8;padding:0 3px;border-radius:3px}
+.opt .ev .evh{color:var(--muted);font-weight:600}
+.prev{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:9px}
+.prev .h{font-weight:700;color:var(--muted)}
+.prev .r{display:grid;grid-template-columns:38px 1fr;gap:3px;line-height:1.5;white-space:nowrap}
+.prev .r b{color:var(--green)}
+.prev .r span{overflow:hidden;text-overflow:ellipsis}
+.prev .f{color:var(--blue);font-weight:700}
+.pick{position:absolute;margin:-26px 0 0 0}
+.below{flex:1;display:grid;grid-template-columns:580px minmax(0,1fr);gap:18px}
+.flowc{padding:22px 26px 20px;display:flex;flex-direction:column}
+.flowc .legend{margin-top:auto}
+.flowc svg{display:block;margin-top:6px}
+.legend{display:flex;gap:18px;font-size:14px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:24px;height:4px;border-radius:2px}
+.graphc{padding:22px 26px 22px;display:flex;flex-direction:column}
+.graphc img{width:100%;display:block;margin-top:6px;border-radius:10px}
+.gl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--muted);margin-top:6px}
+.gl span{display:inline-flex;align-items:center;gap:6px}
+.gl i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.gl i.ring{background:#fff;border:2.5px solid #2a3140}
+.big3{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.howto{margin:auto 0;padding:8px 0;display:grid;gap:8px;font-size:16.5px;color:#3d4657}
+.howto div{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center}
+.howto svg{width:32px;height:24px}
+.big3 div{background:var(--soft);border-radius:12px;padding:12px 14px 13px}
+.big3 b{display:block;font-size:27px;font-weight:900;color:var(--navy);line-height:1.15}
+.big3 span{font-size:13.5px;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+
+/* col3 */
+.adv{padding:22px 28px 22px}
+.adv .t{display:flex;align-items:baseline;gap:10px}
+.adv .t .dir{margin-left:auto;align-self:center;font-size:15px;font-weight:800;border-radius:999px;padding:3px 13px;background:var(--green-soft);color:var(--green);white-space:nowrap}
+.adv .t .tag{font-size:14px;font-weight:800;color:#fff;border-radius:8px;padding:2px 10px;flex:none}
+.adv .t h3{font-size:22px;font-weight:900;color:var(--navy)}
+.adv .d{font-size:15.5px;color:var(--muted);margin-top:5px;line-height:1.42}
+.adv{display:flex;flex-direction:column}
+.adv svg{display:block;margin-top:8px}
+.grid8{display:grid;grid-template-columns:110px repeat(4,1fr);gap:6px;margin-top:10px;font-size:14.5px}
+html[lang=en] .grid8{grid-template-columns:96px repeat(4,1fr)}
+.grid8 .hd{color:var(--muted);font-weight:700;text-align:center;font-size:13.5px;line-height:1.25}
+.grid8 .rh{color:var(--ink);font-weight:700;display:flex;align-items:center}
+.grid8 .c{border-radius:10px;text-align:center;padding:7px 4px;font-weight:800;line-height:1.2}
+.grid8 .c small{display:block;font-weight:500;font-size:12.5px}
+.grid8 .w{background:var(--green-soft);color:var(--green)}
+.grid8 .tie{background:#eef0f4;color:#4a5262}
+table.read{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+table.read th{text-align:left;font-size:13px;color:var(--muted);font-weight:700;padding:4px 10px;border-bottom:2px solid var(--line)}
+table.read td{padding:8px 10px;border-bottom:1.5px solid var(--line);vertical-align:top;line-height:1.35}
+table.read td:first-child{font-weight:700;white-space:nowrap}
+table.read td.cl{white-space:nowrap}
+table.read td.ours{color:var(--blue);font-weight:700}
+table.read td.cl{color:var(--orange);font-family:"JetBrains Mono",monospace;font-size:13.5px}
+.llmn{font-size:14.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.llmn b{color:var(--llm)}
+.noask{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:8px;font-size:15px;color:var(--muted)}
+.noask .pill{font-size:13.5px;font-weight:800;border-radius:999px;padding:2px 12px;background:#e9ecf2;color:#4a5262;white-space:nowrap}
+
+footer{position:absolute;left:0;right:0;bottom:0;height:58px;background:var(--navy);color:#cfdcf5;padding:0 56px;display:flex;align-items:center;gap:40px;font-size:14.5px}
+footer b{color:#fff}
+footer .run{font-family:"JetBrains Mono",monospace;font-size:14px;color:#fff;background:rgba(255,255,255,.1);border-radius:8px;padding:3px 10px;margin-left:8px}
+footer .sp{margin-left:auto;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <svg class="net" viewBox="0 0 900 330" aria-hidden="true">
+    <g stroke="#8fb6ff" stroke-width="1.5" fill="none"><path d="M60 250 L240 170 L420 230 L600 110"/><path d="M240 170 L360 60 L600 110"/><path d="M420 230 L520 310"/><path d="M360 60 L520 30 L600 110"/></g>
+    <g fill="#8fb6ff"><circle cx="420" cy="230" r="6"/><circle cx="360" cy="60" r="5"/><circle cx="520" cy="310" r="5"/><circle cx="520" cy="30" r="4"/></g>
+    <circle cx="240" cy="170" r="18" fill="none" stroke="#5f95ff" stroke-width="5"/><circle cx="600" cy="110" r="18" fill="none" stroke="#a685ef" stroke-width="5"/>
+  </svg>
+  <div style="position:relative;z-index:1">
+    <div class="kicker" data-t="kicker"></div>
+    <h1>Intent<span>Graph</span></h1>
+    <div class="sub" data-t="sub"></div>
+    <p class="tagline" data-t="tagline"></p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="big">×2.0</div><div class="lab" data-t="k1l"></div><div class="sm" data-t="k1s"></div></div>
+    <div class="kpi"><div class="big">8/8</div><div class="lab" data-t="k2l"></div><div class="sm" data-t="k2s"></div></div>
+    <div class="kpi"><div class="big">+13%</div><div class="lab" data-t="k3l"></div><div class="sm" data-t="k3s"></div></div>
+    <div class="kpi"><div class="big">1.8%</div><div class="lab" data-t="k4l"></div><div class="sm" data-t="k4s"></div></div>
+  </div>
+  <div class="qr"><img src="qr.svg" alt=""><div>github.com/<br>bin-zip/IntentGraph</div></div>
+</header>
+
+<div class="cols">
+  <!-- column 1: what we built -->
+  <div>
+    <div class="col-h"><div class="n">1</div><h2 data-t="c1h"></h2></div>
+    <div class="stack">
+      <div class="card pain"><div class="ic">!</div><p data-t="pain"></p></div>
+      <div class="card flowsteps" id="flowsteps"></div>
+      <div class="card algo"><div class="h3" data-t="algoh"></div><ol id="algo"></ol><div class="formula" id="formula"></div></div>
+      <div class="card feats"><div class="h3" data-t="feath"></div><div class="fl" id="feats"></div><div class="chips" id="chips"></div></div>
+    </div>
+  </div>
+
+  <!-- column 2: what it does -->
+  <div>
+    <div class="col-h"><div class="n">2</div><h2 data-t="c2h"></h2><p data-t="c2p"></p></div>
+    <div class="stack">
+      <div class="card clar">
+        <div class="clar-top"><div class="qi">?</div><h3 data-t="q"></h3><span class="q" data-t="qq"></span><span class="once" data-t="once"></span></div>
+        <div class="meter">
+          <div><div class="gainrow"><b data-t="gain"></b><div class="gbar"><i></i><em></em></div><b data-t="gainv"></b></div><div class="gnote" data-t="gnote"></div></div>
+          <div class="mini">
+            <div><span data-t="m1"></span><div class="bar"><i style="width:48%"></i></div><span>48%</span></div>
+            <div><span data-t="m2"></span><div class="bar"><i style="width:96%"></i></div><span>0.96</span></div>
+            <div><span data-t="m3"></span><div class="bar"><i style="width:47%"></i></div><span>0.47</span></div>
+            <div><span data-t="m4"></span><div class="bar"><i style="width:77%"></i></div><span>0.77</span></div>
+          </div>
+        </div>
+        <div class="opts" id="opts"></div>
+      </div>
+      <div class="below">
+        <div class="card flowc">
+          <div class="h3" data-t="flowh"></div>
+          <div class="cap" data-t="flows"></div>
+          <svg id="flow" width="528" height="566"></svg>
+          <div class="legend"><span><i style="background:var(--green)"></i><span data-t="up"></span></span><span><i style="background:var(--red)"></i><span data-t="down"></span></span><span><i style="background:var(--purple);width:12px;height:12px;border-radius:50%"></i><span data-t="cotmark"></span></span></div>
+        </div>
+        <div class="card graphc">
+          <div class="h3" data-t="graphh"></div>
+          <div class="cap" data-t="graphs"></div>
+          <img id="graphimg" src="graph-zh.png" alt="">
+          <div class="gl">
+            <span><i style="background:var(--blue)"></i><span data-t="gl1"></span></span>
+            <span><i style="background:var(--orange)"></i>Reasoning Capabilities</span>
+            <span><i style="background:var(--purple)"></i><span data-t="gl3"></span></span>
+            <span><i style="background:var(--green)"></i><span data-t="gl4"></span></span>
+            <span><i class="ring"></i><span data-t="gl5"></span></span>
+          </div>
+          <div class="howto" id="howto"></div>
+          <div class="big3">
+            <div><b>7</b><span data-t="b1"></span></div>
+            <div><b>#29→#1</b><span data-t="b2"></span></div>
+            <div><b>0.13→0.28</b><span data-t="b3"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- column 3: why better -->
+  <div>
+    <div class="col-h"><div class="n">3</div><h2 data-t="c3h"></h2></div>
+    <div class="stack">
+      <div class="card adv"><div class="t"><span class="tag" style="background:var(--blue)" data-t="a1t"></span><h3 data-t="a1h"></h3><span class="dir" data-t="hib"></span></div><div class="d" data-t="a1d"></div><svg id="bars" width="672" height="200"></svg></div>
+      <div class="card adv"><div class="t"><span class="tag" style="background:var(--green)" data-t="a2t"></span><h3 data-t="a2h"></h3></div><div class="d" data-t="a2d"></div><div class="grid8" id="grid8"></div></div>
+      <div class="card adv"><div class="t"><span class="tag" style="background:var(--purple)" data-t="a3t"></span><h3 data-t="a3h"></h3></div><div class="d" data-t="a3d"></div><table class="read" id="read"></table><div class="llmn" data-t="llmnote"></div></div>
+      <div class="card adv"><div class="t"><span class="tag" style="background:var(--orange)" data-t="a4t"></span><h3 data-t="a4h"></h3><span class="dir" data-t="lib"></span></div><div class="d" data-t="a4d"></div><svg id="drop" width="672" height="80"></svg><div class="noask"><span class="pill" data-t="noaskTag"></span><span data-t="noask"></span></div></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span data-t="foot1"></span>
+  <span class="sp" data-t="foot2"></span>
+</footer>
+
+<script>
+const LANG = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "zh";
+document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+const T = {
+zh:{
+kicker:"数据挖掘课程期末项目 · 交互式论文检索",
+sub:"会提问的论文检索：只问一句，问到点上",
+tagline:"搜索词太宽泛，想要的论文就会被淹没。IntentGraph 先从候选论文里找出<b>有原文依据</b>的研究方向，估算“问这一句能让你要的论文前进多少”，<b>值得才问</b>；你点一下，结果立刻按你的方向重排。",
+k1l:"要找的论文排名大幅提前", k1s:"MRR 0.133 → 0.272 · ACL 测试库",
+k2l:"组设定都不输最强基线", k2s:"对比聚类提问：4 胜 4 平",
+k3l:"比大模型直接出选项更准", k3s:"MRR 0.233 vs 0.206 · 6.4 万篇全库",
+k4l:"目标论文被挤后的比例", k4s:"聚类提问为 8.0%，我们很少帮倒忙",
+c1h:"我们做了什么",
+pain:"<b>痛点：</b>宽泛的搜索词会召回好几个方向的论文，你要的那篇常排在 20–30 名。搜 math reasoning 时，讲思维链数值推理的 NUMCoT 只排第 <b>29</b>。",
+steps:[["检索候选","从 6.4 万篇论文中取前 30 篇","math reasoning → 30 篇候选",0],
+       ["判断要不要问、问什么","找出有原文依据的方向，估算提问的预期收益","预期收益 +0.146，超过门槛 → 提问",1],
+       ["你点一个方向","给 2–3 个选项，也可以“先看全貌”","选「思维链」",0],
+       ["按方向重排","只重排这 30 篇，不额外检索，前后可对比","NUMCoT：第 29 名 → 第 1 名",0]],
+algoh:"核心算法：按“预期收益”挑问题",
+algo:[["假设目标","候选池里每篇论文都可能是你要找的那篇"],["预测作答","方向写在标题里算一定选它，只在摘要里出现算一半"],["前瞻重排","用重排器算出你回答后，这篇论文排到第几"],["挑选项","在所有 2–3 个选项的组合里，选平均提升最大的一组"]],
+fsmall:"P 候选池 · S 选项组合 · rank₀ / rank_S：提问前 / 回答后的名次",
+feath:"演示界面",
+feats:[["意图图谱","论文和研究概念连成网，可悬停、固定、拖动"],["提问价值仪表","说清为什么问：收益、能答比例、不确定性"],["选项预览与证据","选之前先看新的前三名和原文引文"],["名次流向图","绿线上升、红线下降，前后变化一眼看清"]],
+chips:["中英文查询","方向中英双语","浅色 / 深色主题","本地 6.4 万篇论文库","可选 Acemap 在线来源"],
+c2h:"有什么用：一句提问，第 29 名变第 1 名", c2p:"系统真实输出 · ACL Anthology 2021–2024 论文库",
+q:"你更想关注哪个研究方向？", qq:"查询：math reasoning", once:"只问这一次",
+gain:"预期收益", gainv:"+0.146（门槛 0.005）", gnote:"问完之后，你要找的论文平均倒数名次预计从 <b>0.13 升到 0.28</b>",
+m1:"预计能作答", m2:"方向不确定性", m3:"证据支持", m4:"前十变化",
+prevh:"选它之后的前三名", fresh:"前十将换进 7 篇新论文", evn:n=>`原文依据（${n} 篇）：`,
+flowh:"选「思维链」后：前十名换进 7 篇", flows:"左为提问前的前十，右为提问后的前十，灰底是十名开外",
+before:"提问前", after:"提问后", outside:"十名外",
+up:"名次上升", down:"名次下降", cotmark:"标题含 CoT / Chain-of-Thought",
+graphh:"意图图谱：选项从哪来", graphs:"30 篇候选 · 15 个研究概念 · 70 条原文证据",
+gl1:"数学应用题", gl3:"思维链", gl4:"跨多个方向", gl5:"其他概念",
+howto:["三个高亮大圆是本轮的三个选项","小圆是候选论文，数字是初始名次","每条连线都对应论文原文中的一句话"],
+b1:"篇新论文进入前十", b2:"NUMCoT 登顶", b3:"提问后的预计 MRR",
+c3h:"我们的优势",
+a1t:"更准", a1h:"要找的论文排得更靠前", a1d:"所有方法用同一个重排器，只比“问什么”。按语义作答的模拟用户 · 6.4 万篇全库 · MRR：",
+hib:"↑ 越高越好", lib:"↓ 越低越好",
+bars:[["不提问",0.1332,"#c9ced8"],["聚类提问",0.1998,"#c8691b"],["大模型直接出选项",0.2055,"#8a6d3b"],["我们的方法",0.2326,"#1f6fd8"]],
+a2t:"更稳", a2h:"8 组设定，从不输给最强基线", a2d:"2 个论文库 × 4 种模拟用户，与选项数相同的聚类提问逐一对比（配对 bootstrap 检验）：",
+corp:["6.4 万篇全库","ACL 测试库"], users:["按字面","只看标题","25% 乱答","按语义"], win:"胜", tie:"平",
+a3t:"可核查", a3h:"选项看得懂，每个都有原文出处", a3d:"同一个查询，只问一次，不同方法给出的选项：",
+thead:["查询","我们的方法","聚类提问"],
+rows:[["model compression","摘要 / 比特回传编码 / 剪枝","Free / Deletion / noisy"],["table QA","多跳 / 数值推理 / 开放域","semantic / tabular / system"],["text summarization","生成式摘要 / 长文本 / 多文档摘要","knowledge / Long / using"]],
+llmnote:"<b>大模型直接出选项</b>读起来最顺（如 “Neural Network Parameter Reduction”），但给不出原文出处，模拟评测得分也低于我们。",
+a4t:"克制", a4h:"该问才问，很少帮倒忙", a4d:"方向选错时，目标论文会被挤到后面。被挤后的目标比例（按字面作答 · 全库）：",
+drop:[["我们的方法",1.8,"#1f6fd8"],["聚类提问",8.0,"#c8691b"]],
+noaskTag:"值得才问", noask:"搜 overview of model compression 时用户要的是全貌，系统直接给结果，并说明不问的原因。",
+foot1:"<b>评测方式：</b>没有人工标签时采用答案重放（Qulac 式）：候选池里每篇论文轮流当作用户要找的目标，4 种模拟用户作答，所有方法共用同一个重排器。分数为模拟评测结果，不能替代人工标注。",
+foot2:"<b>本地运行</b><span class=\"run\">python app/server.py --papers papers.jsonl</span>"
+},
+en:{
+kicker:"Data Mining Course Project · Interactive Paper Search",
+sub:"Paper search that asks one question, the right one",
+tagline:"Broad queries bury the paper you want. IntentGraph finds <b>evidence-backed</b> directions among the candidates, estimates how far one question would move your paper, and <b>asks only when it pays off</b>.",
+k1l:"Your paper ranks far higher", k1s:"MRR 0.133 → 0.272 · ACL corpus",
+k2l:"settings, never behind the best baseline", k2s:"vs. clustering: 4 wins, 4 ties",
+k3l:"beats LLM-written options", k3s:"MRR 0.233 vs 0.206 · 64k corpus",
+k4l:"of targets pushed down", k4s:"clustering: 8.0%. We rarely hurt.",
+c1h:"What we built",
+pain:"<b>The problem:</b> broad queries mix several directions, so your paper often sits at rank 20–30. For math reasoning, NUMCoT is at rank <b>29</b>.",
+steps:[["Retrieve candidates","Top 30 out of 64k papers","math reasoning → 30 candidates",0],
+       ["Decide whether and what to ask","Evidence-backed directions, scored by expected gain","expected gain +0.146 → ask",1],
+       ["You pick a direction","2–3 options, or “show me everything”","picks Chain-of-Thought",0],
+       ["Re-rank by direction","Re-orders the same 30 papers; before/after view","NUMCoT: rank 29 → rank 1",0]],
+algoh:"Core idea: ask by expected gain",
+algo:[["Targets","any paper in the pool may be the one you want"],["Answers","in the title: you pick it; abstract only: half"],["Look ahead","re-rank to see where that paper lands"],["Choose","the 2–3 options with the largest mean gain"]],
+fsmall:"P pool · S option set · rank₀ / rank_S: rank before / after your answer",
+feath:"The demo interface",
+feats:[["Intent graph","Papers and concepts as a network: hover, pin, drag"],["Ask-value meter","Why it asks: gain, answer rate, uncertainty"],["Option previews","New top 3 and source quotes before you pick"],["Rank-flow chart","Green rises, red falls: the change at a glance"]],
+chips:["Chinese & English queries","bilingual labels","light / dark theme","local 64k-paper corpus","optional Acemap source"],
+c2h:"What it does: one question, #29 → #1", c2p:"actual system output · ACL Anthology 2021–2024",
+q:"Which research direction are you after?", qq:"query: math reasoning", once:"one question only",
+gain:"expected gain", gainv:"+0.146 (threshold 0.005)", gnote:"After asking, your paper's expected MRR rises from <b>0.13 to 0.28</b>",
+m1:"answer rate", m2:"uncertainty", m3:"evidence", m4:"top-10 change",
+prevh:"Top 3 if you pick it", fresh:"7 new papers enter the top 10", evn:n=>`Evidence (${n} paper${n>1?"s":""}): `,
+flowh:"After picking CoT: 7 new papers in the top 10", flows:"Left: top 10 before · right: top 10 after · gray: below rank 10",
+before:"before", after:"after", outside:"below 10",
+up:"moved up", down:"moved down", cotmark:"title mentions CoT / Chain-of-Thought",
+graphh:"Intent graph: where options come from", graphs:"30 candidates · 15 concepts · 70 quoted links",
+gl1:"Math Word Problem", gl3:"Chain-of-Thought", gl4:"several directions", gl5:"other concepts",
+howto:["The three large circles are this round's options","Small circles are papers; numbers are initial ranks","Every link is a sentence quoted from a paper"],
+b1:"new papers in top 10", b2:"NUMCoT jumps to #1", b3:"expected MRR after asking",
+c3h:"Why it's better",
+a1t:"Accurate", a1h:"Your paper ranks higher", a1d:"One shared re-ranker; only the question differs. Semantic user · 64k corpus · MRR:",
+hib:"↑ higher is better", lib:"↓ lower is better",
+bars:[["no question",0.1332,"#c9ced8"],["clustering",0.1998,"#c8691b"],["LLM writes options",0.2055,"#8a6d3b"],["our method",0.2326,"#1f6fd8"]],
+a2t:"Robust", a2h:"Never behind the strongest baseline", a2d:"2 corpora × 4 simulated users vs. clustering, same option count:",
+corp:["64k corpus","ACL corpus"], users:["literal","title only","25% noise","semantic"], win:"win", tie:"tie",
+a3t:"Checkable", a3h:"Readable options, each with a source", a3d:"Same query, one question, options from each method:",
+thead:["Query","Our method","Clustering"],
+rows:[["compression","Summarization / Bits Back / Pruning","Free / Deletion / noisy"],["table QA","Multi-hop / Numerical / Open Domain","semantic / tabular / system"],["summarization","Abstractive / Long Text / Multi-doc","knowledge / Long / using"]],
+llmnote:"<b>LLM-written options</b> read best (e.g. “Neural Network Parameter Reduction”) but cannot cite a source, and score lower than ours in simulation.",
+a4t:"Careful", a4h:"Asks only when useful, rarely hurts", a4d:"Share of targets a wrong guess pushes down (literal user · 64k corpus):",
+drop:[["our method",1.8,"#1f6fd8"],["clustering",8.0,"#c8691b"]],
+noaskTag:"no gain, no question", noask:"“overview of model compression” asks for the big picture, so it answers directly.",
+foot1:"<b>Evaluation:</b> without human labels we replay answers Qulac-style: each pool paper takes a turn as the user's target, 4 simulated users answer, and all methods share one re-ranker. Simulated scores, not a substitute for human labels.",
+foot2:"<b>Run locally</b><span class=\"run\">python app/server.py --papers papers.jsonl</span>"
+}}[LANG];
+
+document.querySelectorAll("[data-t]").forEach(el => { const v = T[el.dataset.t]; if (typeof v === "string") el.innerHTML = v; });
+if (LANG === "en") document.getElementById("graphimg").src = "graph-en.png";
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+document.getElementById("flowsteps").innerHTML = T.steps.map((s,i) => `<div class="fs${s[3] ? " key" : ""}"><i>${i+1}</i><div><b>${s[0]}</b><span>${s[1]}</span><em>${s[2]}</em></div></div>`).join("");
+document.getElementById("algo").innerHTML = T.algo.map((a,i) => `<li><i>${i+1}</i><div><b>${a[0]}：</b>${a[1]}</div></li>`).join("").replace(/：<\/b>/g, LANG === "en" ? ":</b> " : "：</b>");
+document.getElementById("formula").innerHTML = `<div>Gain(S) = <span class="frac"><span>1</span><span>|P|</span></span> Σ<sub>t∈P</sub> [ <span class="frac"><span>1</span><span>rank<sub>S</sub>(t)</span></span> − <span class="frac"><span>1</span><span>rank<sub>0</sub>(t)</span></span> ] ≥ 0.005</div><small>${T.fsmall}</small>`;
+const ICONS = [
+  ["var(--blue-soft)","#1f6fd8",'<circle cx="5" cy="12" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M7.4 11 16.6 7M7.4 13l9.2 4"/>'],
+  ["var(--green-soft)","#12866b",'<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4.5-5"/><circle cx="12" cy="17" r="1.3"/>'],
+  ["var(--purple-soft)","#7a4bd0",'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h10M7 13h6M7 17h8"/>'],
+  ["var(--orange-soft)","#c8691b",'<path d="M4 18c6 0 10-12 16-12M4 6c6 0 10 12 16 12"/>']];
+document.getElementById("feats").innerHTML = T.feats.map((f,i) => `<div class="f"><div class="ic" style="background:${ICONS[i][0]}"><svg viewBox="0 0 24 24" stroke="${ICONS[i][1]}">${ICONS[i][2]}</svg></div><div><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join("");
+document.getElementById("howto").innerHTML = T.howto.map((h,i) => `<div><svg viewBox="0 0 30 22">${[
+  '<circle cx="15" cy="11" r="8" fill="#ede6fb" stroke="#7a4bd0" stroke-width="3"/>',
+  '<circle cx="15" cy="11" r="7.5" fill="#d7dbe3" stroke="#2a3140" stroke-width="1.5"/><text x="15" y="14.5" font-size="9" font-weight="800" text-anchor="middle" fill="#2a3140">3</text>',
+  '<line x1="3" y1="17" x2="27" y2="5" stroke="#1f6fd8" stroke-width="2.5"/><circle cx="3" cy="17" r="3" fill="#1f6fd8"/><circle cx="27" cy="5" r="3" fill="#1f6fd8"/>'][i]}</svg><span>${h}</span></div>`).join("");
+document.getElementById("chips").innerHTML = T.chips.map(c => `<span>${c}</span>`).join("");
+
+const OPTS = [
+  {c:"var(--blue)", zh:"数学应用题<br>Math Word Problem", en:"Math Word Problem", n:3,
+   ev:"…Consistent Contrastive Learning for <mark>Math Word Problem</mark>",
+   prev:[[24,"MWP-BERT: Numeracy-Augmented Pre-training for Math Word Problem Solving"],[21,"Learning to Reason Deductively: Math Word Problem Solving as Complex Relation Extraction"],[6,"Multi-View Reasoning: Consistent Contrastive Learning for Math Word Problem"]]},
+  {c:"var(--orange)", zh:"Reasoning Capabilities", en:"Reasoning Capabilities", n:2,
+   ev:"DocMath-Eval: Evaluating Math <mark>Reasoning Capabilities</mark> of LLMs…",
+   prev:[[19,"DocMath-Eval: Evaluating Math Reasoning Capabilities of LLMs"],[16,"CHAMP: A Competition-level Dataset for Fine-Grained Analyses"],[1,"Math-LLaVA: Bootstrapping Mathematical Reasoning for Multimodal LLMs"]]},
+  {c:"var(--purple)", zh:"思维链<br>Chain-of-Thought", en:"Chain-of-Thought", n:1, sel:true,
+   ev:"NUMCoT: Numerals and Units of Measurement in <mark>Chain-of-Thought</mark>…",
+   prev:[[28,"NUMCoT: Numerals and Units of Measurement in Chain-of-Thought Reasoning"],[1,"Learning Multi-Step Reasoning by Solving Arithmetic Tasks"],[15,"CHAMP: A Competition-level Dataset for Fine-Grained Analyses"]]}
+];
+document.getElementById("opts").innerHTML = OPTS.map(o => `
+  <div class="opt${o.sel ? " sel" : ""}">
+    <div class="name"><i style="background:${o.c}"></i><span>${LANG === "en" ? o.en : o.zh}</span></div>
+    <div class="ev"><span class="evh">${T.evn(o.n)}</span>“${o.ev}”</div>
+    <div class="prev"><div class="h">${T.prevh}</div>
+      ${o.prev.map(([d,t]) => `<div class="r"><b>↑${d}</b><span>${esc(t)}</span></div>`).join("")}
+      <div class="f">${T.fresh}</div></div>
+  </div>`).join("");
+
+/* readability table */
+document.getElementById("read").innerHTML = `<tr>${T.thead.map(h=>`<th>${h}</th>`).join("")}</tr>` +
+  T.rows.map(r => `<tr><td>${r[0]}</td><td class="ours">${r[1]}</td><td class="cl">${r[2]}</td></tr>`).join("");
+
+/* 8-setting grid */
+(function(){
+  const V = [["t","0.267 / 0.267"],["t","0.240 / 0.236"],["t","0.228 / 0.232"],["w","0.233 / 0.200"],["t","0.272 / 0.266"],["w","0.249 / 0.227"],["w","0.240 / 0.225"],["w","0.233 / 0.202"]];
+  let h = `<div></div>` + T.users.map(u => `<div class="hd">${u}</div>`).join("");
+  for (let r = 0; r < 2; r++) {
+    h += `<div class="rh">${T.corp[r]}</div>`;
+    for (let c = 0; c < 4; c++) { const [v, s] = V[r*4+c]; h += `<div class="c ${v === "w" ? "w" : "tie"}">${v === "w" ? T.win : T.tie}<small>${s}</small></div>`; }
+  }
+  document.getElementById("grid8").innerHTML = h;
+})();
+
+const NS = "http://www.w3.org/2000/svg";
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent && parent.append(e); return e; }
+function hbars(id, data, max, fmt, L, rowH, bh){
+  const svg = document.getElementById(id), W = +svg.getAttribute("width"), R = 70, x = v => L + (W - L - R) * v / max;
+  data.forEach(([name, v, col], i) => {
+    const y = 4 + i*rowH, ours = col === "#1f6fd8";
+    S("text", {x:L-12, y:y+bh/2+6, "text-anchor":"end", "font-size":17, "font-weight": ours ? 800 : 500, fill:"#1b2333"}, svg, name);
+    const w = Math.max(x(v) - L, 8);
+    S("path", {d:`M${L},${y} h${w-4} a4,4 0 0 1 4,4 v${bh-8} a4,4 0 0 1 -4,4 h${-(w-4)} z`, fill:col}, svg);
+    S("text", {x:L+w+8, y:y+bh/2+6, "font-size":17, "font-weight": ours ? 800 : 600, fill:"#1b2333"}, svg, fmt(v));
+  });
+}
+hbars("bars", T.bars, 0.25, v => v.toFixed(3), LANG === "en" ? 200 : 170, 48, 36);
+hbars("drop", T.drop, 9, v => v.toFixed(1) + "%", LANG === "en" ? 200 : 170, 38, 30);
+
+/* rank flow (compact) */
+function drawFlow(){
+  const svg = document.getElementById("flow"), W = 528; svg.replaceChildren(); const H = +svg.getAttribute("height");
+  const rows = __FLOW__;
+  const top = 32, outH = 140, rowH = Math.min(48, (H - top - outH - 12) / 10), xl = 60, xr = 254, outTop = top + rowH*10 + 10;
+  const y = r => r <= 10 ? top + (r-1)*rowH + rowH/2 : outTop + 30 + (r-11)*5.4;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const cot = t => /CoT|Chain-of-Thought|of-Thoughts/i.test(t);
+  S("rect", {x:0, y:outTop-4, width:W, height:140, rx:10, fill:"#f5f6f9"}, svg);
+  S("text", {x:6, y:outTop+16, "font-size":13, fill:"#8a93a3", "font-weight":700}, svg, T.outside);
+  S("text", {x:W-6, y:outTop+16, "text-anchor":"end", "font-size":13, fill:"#8a93a3", "font-weight":700}, svg, T.outside);
+  S("text", {x:xl, y:16, "text-anchor":"middle", "font-size":15, "font-weight":800, fill:"#5b6474"}, svg, T.before);
+  S("text", {x:xr, y:16, "text-anchor":"middle", "font-size":15, "font-weight":800, fill:"#5b6474"}, svg, T.after);
+  const short = (t, n) => t.length > n ? t.slice(0, n-1).trimEnd() + "…" : t;
+  for (const r of [...rows].sort((a,b) => (a.from - a.to) - (b.from - b.to))) {
+    const d = r.from - r.to, up = d > 0, col = up ? "#12866b" : "#c43c3c", y1 = y(r.from), y2 = y(r.to), strong = up && r.from > 10;
+    S("path", {d:`M${xl+8},${y1} C${(xl+xr)/2},${y1} ${(xl+xr)/2},${y2} ${xr-8},${y2}`, fill:"none", stroke:col, "stroke-width": strong ? 3 : 2, opacity: strong ? .95 : .4}, svg);
+    S("circle", {cx:xl+8, cy:y1, r:4.5, fill:col}, svg);
+    S("circle", {cx:xr-8, cy:y2, r:4.5, fill:col}, svg);
+    if (r.from === 29) S("text", {x:xl-4, y:y1+5, "text-anchor":"end", "font-size":13, fill:"#12866b", "font-weight":800}, svg, "#29");
+  }
+  for (const r of rows) {
+    if (r.from <= 10) S("text", {x:xl-6, y:y(r.from)+5, "text-anchor":"end", "font-size":15, "font-weight":700, fill:"#8a93a3"}, svg, r.from);
+    if (r.to <= 10) {
+      const yy = y(r.to), d = r.from - r.to;
+      if (cot(r.title)) S("circle", {cx:xr+8, cy:yy, r:5, fill:"#7a4bd0"}, svg);
+      S("text", {x:xr+20, y:yy+5, "font-size":15, "font-weight": r.from > 10 ? 700 : 400, fill:"#1b2333"}, svg, short(r.title, 22));
+      S("text", {x:W-2, y:yy+5, "text-anchor":"end", "font-size":15, "font-weight":800, fill: d > 0 ? "#12866b" : d < 0 ? "#c43c3c" : "#8a93a3"}, svg, d > 0 ? "↑" + d : d < 0 ? "↓" + (-d) : "–");
+    }
+  }
+}
+document.fonts.ready.then(() => requestAnimationFrame(() => {
+  const card = document.querySelector(".flowc"), svg = document.getElementById("flow"), leg = card.querySelector(".legend");
+  svg.setAttribute("height", 200);
+  const avail = card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom) - leg.getBoundingClientRect().height - 8 - svg.getBoundingClientRect().top;
+  svg.setAttribute("height", Math.floor(avail));
+  drawFlow();
+}));
+</script>
+</body>
+</html>
